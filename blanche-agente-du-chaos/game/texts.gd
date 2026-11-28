@@ -51,7 +51,7 @@ const LOST_TEXT := "Il manque %d points pour la première étoile."
 const NEW_RECORD := "Nouveau record !"
 const STATS := "Miettes : %d    Petits : %d    Gros : %d    Trésors : %d    Au coin : %d"
 const END_TITLE := "Agente du Chaos, mission accomplie !"
-const END_TEXT := "Le jambon à l'érable et le pop-corn de la soirée pyjama n'ont jamais eu de chance.\nToute la famille t'aime quand même. Beaucoup.\n\nÉtoiles : %d sur %d"
+const END_TEXT := "Le jambon à l'érable, le pop-corn de la soirée pyjama et le gâteau de Maman n'ont jamais eu de chance.\nToute la famille t'aime quand même. Beaucoup.\n\nÉtoiles : %d sur %d"
 const ERASE := "Effacer la progression"
 const ERASE_CONFIRM := "Vraiment tout effacer ?"
 const YES := "Oui, effacer"
@@ -64,7 +64,7 @@ const LONG_HINTS := "Indices plus longs"
 const ON := "Oui"
 const OFF := "Non"
 const CONTROLS_TEXT := "Se déplacer : flèches ou WASD · manette : stick ou croix · souris ou doigt : toucher le plancher\nAttraper : maintenir Espace · manette : A · bouton à l'écran\nLâcher ce qu'on a dans la gueule : appuyer de nouveau\nPause : Échap · manette : Start"
-const CREDITS_TEXT := "Blanche Pronovost agente du Chaos\n\nUne idée de Julien. Avec Blanche, Maman, Papa, Charlotte et son amie Alyzée,\net la visite : ma tante et mon oncle.\n\nModèles, sons et musiques fabriqués par script (Blender et synthèse).\nCode et art réalisés avec Claude.\n\nMoteur : Godot Engine (licence MIT).\nPolice : Fredoka (SIL Open Font License)."
+const CREDITS_TEXT := "Blanche Pronovost agente du Chaos\n\nUne idée de Julien. Avec Blanche, Maman, Papa, Charlotte et son amie Alyzée,\net la visite : ma tante et mon oncle, grand-maman et grand-papa, Ginette et Réjean,\nSylvie et Marc, Josée, Félix et Rosalie (tous inventés).\n\nModèles, sons et musiques fabriqués par script (Blender et synthèse).\nCode et art réalisés avec Claude.\n\nMoteur : Godot Engine (licence MIT).\nPolice : Fredoka (SIL Open Font License)."
 const AU_COIN := "AU COIN !"
 ## Dans la salle à manger, le coin, c'est la cage : la bannière dit parfois ceci.
 const DANS_TA_CAGE := "DANS TA CAGE !"
@@ -72,7 +72,10 @@ const DANS_TA_CAGE := "DANS TA CAGE !"
 const COMING_BACK := "J'arrive !"
 ## Les pièces, pour l'écran des missions.
 const ROOMS := {"cuisine": "La cuisine", "salle_a_manger": "La salle à manger", "salon": "Le salon",
-	"fetes": "Le party des Fêtes", "chambre": "La chambre"}
+	"fetes": "Les grandes fêtes", "chambre": "La chambre"}
+## La fête de Maman se joue en actes, une pièce chacun.
+const ACT_CARD := "Acte %d sur %d"
+const ACT_SHORT := "Acte %d/%d"
 const COMBO := "×%d"
 const TREASURE_ALERT := "%s vient d'apparaître !"
 const NOISE_ALERT := "Quel vacarme !"
@@ -85,6 +88,7 @@ const ACTIVITY := {
 	"servir": "sert à table", "manger": "mange", "buffet": "s'affaire au buffet", "disque": "choisit un disque",
 	"cuisine": "est à la cuisine", "hockey": "regarde le hockey", "but": "fête le but !", "film": "regarde le film",
 	"jaser": "jase avec la visite", "hamster": "nourrit le hamster", "danse": "invente une chorégraphie",
+	"cadeau": "déballe un cadeau", "discours": "écoute le discours", "chanson": "se fait chanter bonne fête !",
 }
 
 const MOM := {
@@ -151,6 +155,59 @@ const CHARLOTTE_WATCH := {
 	"served": ["Encore du pop-corn !", "Servez-vous, les filles !", "Une autre canette ?"],
 	"done": ["Bonne nuit, Blanche !", "Meilleure soirée pyjama de l'univers !"],
 }
+## Les répliques propres à une mission (`"repliques"` d'un niveau ou d'un acte) : la fête de Maman.
+const WATCH_SETS := {
+	# Papa prépare la surprise dans la cuisine pendant que Maman est partie marcher.
+	"papa_fete": {
+		"intro": ["Chut, Blanche ! C'est une surprise pour Maman.", "Toi, tu touches à rien : c'est pour la fête.",
+			"Bon. Opération surprise : go !"],
+		"hint": ["Hmm ?", "Hein ?", "C'tait quoi, ça ?", "Blanche… ?"],
+		"feint": ["Où j'ai mis les cure-dents ?", "La la la… bonne fête…", "Bon, les serviettes…", "Mmm, ça sent bon."],
+		"round": ["Blanche ? T'es où, toi ?", "C'est ben trop tranquille…"],
+		"caught": ["Blanche ! AU COIN !", "Pas les canapés ! AU COIN !", "Eille ! C'est pour la visite ! AU COIN !",
+			"Je t'ai vue ! AU COIN !"],
+		"scold_after": ["Pis tu dis rien à Maman, hein ?", "Franchement… le jour de sa fête !", "Reste là, astheure.",
+			"T'es chanceuse d'être cute."],
+		"noise": ["Chut ! Pas de bruit !", "Qu'est-ce qui tombe ?", "Tu vas toute gâcher la surprise !"],
+		"distract": ["Oui, ma grande ?", "As-tu fini la carte pour Maman ?", "Chut… parle pas trop fort !"],
+		"done": ["Maman arrive ! Tout le monde se cache !", "Vite, vite ! Au salon !"],
+	},
+	# Maman, à sa fête.
+	"maman_fete": {
+		"intro": ["Vous êtes ben fins…", "Blanche, c'est ma fête : sois sage, OK ?",
+			"Personne touche à rien avant que je sois assise !"],
+		"hint": ["Hmm ?", "Hein ?", "Blanche… ?", "Qu'est-ce que j'entends, là ?"],
+		"feint": ["Oh, qu'il est beau, ce chandail !", "La la la… c'est ma fête…", "Qui veut du vin ?", "Mmm…"],
+		"round": ["Blanche ? T'es où, ma tannante ?", "C'est ben trop tranquille, cette chienne-là…"],
+		"caught": ["Blanche ! AU COIN !", "Le jour de ma fête ! AU COIN !", "Ben là ! Devant la visite ! AU COIN !",
+			"Je t'ai vue ! AU COIN !", "Pas le buffet ! AU COIN !"],
+		"caught_cage": ["Blanche ! DANS TA CAGE !", "Le jour de ma fête ! Dans ta cage !", "Devant la visite ! DANS TA CAGE !"],
+		"scold_after": ["Même à ma fête… franchement.", "Pis tu restes là jusqu'au gâteau.",
+			"Qu'est-ce qu'on va faire avec toi ?", "Fais-moi pas ces yeux-là, c'est ma fête !"],
+		"scold_cage": ["Pis tu restes couchée jusqu'au gâteau.", "Ta cage, c'est ta place, même à ma fête.",
+			"Franchement… devant ma belle-sœur !"],
+		"noise": ["C'est quoi ce bruit-là ?", "Qui a échappé quelque chose ?", "Oh non, pas la vaisselle de ma mère !"],
+		"out": ["Je reviens, là.", "Je vais chercher d'autres verres !", "Personne touche à rien !", "Bouge pas, toi."],
+		"retour": ["J'arrive !", "Me v'là !", "Attention, chaud devant !", "Qui veut des crevettes ?"],
+		"served": ["Servez-vous !", "Y en a pour tout le monde !", "Mangez, mangez !"],
+		"done": ["Merci, tout le monde… c'est ma plus belle fête !", "Je vous aime, toute la gang !"],
+	},
+	# Charlotte qui garde les sacs de bonbons des enfants, dans sa chambre.
+	"charlotte_fete": {
+		"intro": ["Les bonbons, c'est pour les enfants, Blanche !", "Félix, Rosalie : surveillez Blanche avec moi !",
+			"Toi, tu restes sur ton coussin !"],
+		"hint": ["Hein ?", "Blanche ?", "Attends… c'tait quoi, ça ?", "Hmm…"],
+		"feint": ["Regardez mon hamster !", "La la la…", "Hi hi !", "Mmm, des jujubes…"],
+		"round": ["Blanche ? T'es où, coquine ?", "Pssst… Blanche ?"],
+		"caught": ["Blanche ! AU COIN !", "Pas nos bonbons ! AU COIN !", "Je t'ai vue ! Sur ton coussin !"],
+		"scold_after": ["Pis tu bouges pus, là.", "Franchement, Blanche !", "Fais-moi pas tes yeux piteux."],
+		"noise": ["Chut ! Les grands vont nous entendre !", "C'est quoi ce bruit-là ?"],
+		"out": ["Je vais chercher d'autres bonbons !", "Bouge pas, Blanche !", "Alyzée, surveille-la !"],
+		"retour": ["Me v'là !", "J'ai des jujubes !", "J'ai trouvé des réglisses !"],
+		"served": ["Encore des bonbons !", "Servez-vous !"],
+		"done": ["On descend, c'est l'heure du gâteau !", "Vite ! Le gâteau !"],
+	},
+}
 const CHARLOTTE := {
 	"in": ["Maman, regarde mon dessin !", "Maman, j'ai faim !", "Maman, c'est quand qu'on mange ?"],
 	"snitch": ["Hon !", "Hooon !"],
@@ -176,14 +233,140 @@ const CHICANE_CHARLOTTE := [
 	["Charlotte, tes mains sur la table.", "Je faisais rien !", "Rien, avec un morceau de hot-dog ?",
 		"Il était trop gros pour moi…"],
 ]
-## La visite : ce qu'elle dit en jasant, quand elle voit Blanche, et quand elle appelle Maman.
+## La visite : ce qu'elle dit en jasant, quand elle voit Blanche, quand elle appelle Maman, quand elle échappe une
+## bouchée en marchant (« drop ») et, grand-maman, quand elle en glisse une à Blanche (« slip »).
 const GUESTS := {
 	"tante": {"chat": ["Pis, la job ?", "C'est ben bon !", "Ça fait donc ben longtemps !", "Charlotte a grandi !"],
-		"snitch": ["Oh !", "Ah ben !"], "call": ["Le chien est sur la table !", "Euh… ta chienne se sert !"]},
+		"snitch": ["Oh !", "Ah ben !"], "call": ["Le chien est sur la table !", "Euh… ta chienne se sert !"],
+		"drop": ["Oups ! Mon canapé !", "Ah ben… y m'a glissé des doigts."]},
 	"oncle": {"chat": ["As-tu vu la game hier ?", "Passe-moi le sel.", "Hé, que c'est bon !", "Pis, le char ?"],
-		"snitch": ["Hé !", "Ho, ho !"], "call": ["Y a un chien dans la lasagne !", "Ta chienne a faim, là !"]},
+		"snitch": ["Hé !", "Ho, ho !"], "call": ["Y a un chien dans la lasagne !", "Ta chienne a faim, là !"],
+		"drop": ["Oups… c'est pour le chien, d'abord.", "Woup !"]},
 	"alyzee": {"chat": ["J'adore ce film !", "Tes oursons sont trop bons !", "On fait une chorégraphie après ?"],
-		"snitch": ["Oh !", "Hiii !"], "call": ["Charlotte ! Blanche mange nos jujubes !", "Ta chienne vole le pop-corn !"]},
+		"snitch": ["Oh !", "Hiii !"], "call": ["Charlotte ! Blanche mange nos jujubes !", "Ta chienne vole le pop-corn !"],
+		"drop": ["Oh non, mon bonbon !"]},
+	# Les invités de la fête de Maman (tous inventés).
+	"grand_maman": {"chat": ["Que t'es belle, ma fille !", "Dans mon temps, on faisait ça à la main !",
+			"Y a-tu du sucre à la crème ?", "Mon Dieu que la petite a grandi !"],
+		"snitch": ["Oh !", "Mon doux !"], "call": ["Ta chienne est sur la table, ma fille !", "Seigneur ! Le chien !"],
+		"slip": ["Tiens, ma belle… pas un mot.", "Chut… c'est grand-maman qui donne.", "Pauvre p'tite, a l'a faim !"],
+		"drop": ["Oups !"]},
+	"grand_papa": {"chat": ["Dans mon temps, les chiens mangeaient dehors.", "C'est-tu du vin, ça ?",
+			"J'ai-tu raconté mon histoire de pêche ?"],
+		"snitch": ["Hé !", "Ho !"], "call": ["Le chien se sert, là !", "Eille ! Le chien !"], "drop": ["Bon, bon…"]},
+	"ginette": {"chat": ["J'ai entendu de la musique, je suis venue !", "Mon Réjean ronfle, vous savez.",
+			"Votre gazon est ben beau !"],
+		"snitch": ["Ah ben !", "Hon !"], "call": ["Ton chien vole les chips !", "Eille ! Le chien fouille !"],
+		"drop": ["Oups ! Mon canapé !", "Ah ben… y est tombé."]},
+	"rejean": {"chat": ["Belle fête, belle fête.", "Ginette, on part pas tard, hein ?", "Y a-tu de la bière ?"],
+		"snitch": ["Ho !", "Tiens donc !"], "call": ["Le chien, là !", "Y a un chien dans les crevettes !"],
+		"drop": ["Oups…", "J'ai rien vu."]},
+	"sylvie": {"chat": ["Bonne fête, ma belle !", "On fait-tu un karaoké après ?", "T'as pas changé depuis le cégep !"],
+		"snitch": ["Oh !", "Hiii !"], "call": ["Ta chienne mange le buffet !", "Ton chien est sur la table !"],
+		"drop": ["Oups ! Ma bouchée !", "Ah non, ma crevette !"]},
+	"marc": {"chat": ["Pis, le Canadien ?", "C'est bon, ça, c'est quoi ?", "Moi, j'ai apporté la bière."],
+		"snitch": ["Hé !", "Ha !"], "call": ["Hé ! Ton chien !", "Le chien se fait un buffet !"],
+		"drop": ["Oups… pour le chien, d'abord.", "Ah ben, câline !"]},
+	"josee": {"chat": ["Au bureau, on s'ennuie de toi !", "Ta maison est tellement belle !",
+			"Le patron te fait dire bonne fête !"],
+		"snitch": ["Oh !", "Euh…"], "call": ["Euh… ton chien ?", "Ton chien mange la lasagne !"], "drop": ["Oups !"]},
+	"felix": {"chat": ["Je peux-tu avoir un autre sac de bonbons ?", "J'ai gagné à la tag !", "Mon oncle fait des tours de magie !"],
+		"snitch": ["Hé !", "Ha ha !"], "call": ["Charlotte ! Blanche vole les bonbons !", "Ma tante ! Le chien !"],
+		"drop": ["Oups ! Mon jujube !", "Ha ha, y est tombé !"]},
+	"rosalie": {"chat": ["Blanche est trop cute !", "Moi aussi, je veux un chien !", "J'ai faim de gâteau !"],
+		"snitch": ["Hiii !", "Oh !"], "call": ["Charlotte ! Blanche !", "Le chien a mangé mon bonbon !"],
+		"drop": ["Oh non ! Mon bonbon !"]},
+}
+## Ce que dit Maman quand elle surprend quelqu'un à nourrir Blanche à table (elle appelle sa mère « Maman »).
+const BUSTED := {
+	"grand_maman": ["Maman ! Je t'ai vue !", "Voyons, Maman… on nourrit pas le chien à table !", "Hein ? Maman !"],
+}
+## La chicane de Maman avec grand-maman (qui gâte la chienne), et avec Charlotte le jour de la fête de Maman.
+const CHICANE_WITH := {
+	"grand_maman": [
+		["Maman ! Tu donnes de la lasagne au chien ?", "Elle me regardait avec ses grands yeux…", "C'est une actrice !",
+			"Ben, c'est une bonne actrice."],
+		["Maman, je t'ai vue !", "Moi ? Voyons donc, j'ai rien fait.", "T'as de la sauce sur les doigts !",
+			"C'est… c'est de la sauce à moi."],
+		["On nourrit pas le chien à table !", "Dans mon temps, les chiens mangeaient avec nous autres !",
+			"Dans ton temps, y avait pas de tapis !", "Bon, bon… c'est ta fête, je me tais."],
+	],
+	"charlotte_fete": [
+		["Charlotte ! Pas mon gâteau au chien !", "C'était un cadeau pour elle aussi !", "C'est MA fête, ma grande !",
+			"Ben… elle t'aime, elle aussi."],
+		["Je t'ai vue, ma grande !", "Grand-maman le fait, elle !", "Grand-maman, je m'en occupe après !", "Hi hi…"],
+		["Charlotte, tes mains sur la table.", "Je faisais un cadeau à Blanche !", "Le jour de MA fête ?",
+			"C'est pour ça : elle est de bonne humeur."],
+	],
+}
+## Les scènes de la fête de Maman : au début d'un acte (`"debut"`), et pendant un moment prévu (son activité). Chaque
+## scène est une liste de [qui, quoi] ; « tous » : tout le monde le dit en même temps (sauf qui surveille) ; on ne
+## choisit qu'une scène dont chacun est là.
+const SCENES := {
+	"surprise": [
+		[["tous", "SURPRISE !"], ["maman", "Ben voyons donc ! Vous êtes fous !"], ["papa", "Bonne fête, mon amour !"],
+			["grand_papa", "Pis, on mange quand ?"]],
+		[["tous", "SURPRISE !"], ["maman", "Ah ben ! J'ai eu la peur de ma vie !"], ["ginette", "Bonne fête, ma voisine !"],
+			["papa", "Pis elle se doutait de rien !"]],
+	],
+	"a_table": [
+		[["papa", "À table, tout le monde !"], ["oncle", "Enfin ! Je pensais jamais qu'on mangerait !"],
+			["grand_maman", "Assis-toi, ma fille, c'est ta fête."]],
+		[["papa", "La lasagne est prête !"], ["tante", "Celle de la recette secrète ?"], ["papa", "La seule pis l'unique !"]],
+	],
+	"chambre": [
+		[["charlotte", "Les grands sont plates. On monte dans ma chambre !"], ["felix", "J'ai les sacs de bonbons !"],
+			["rosalie", "Blanche nous suit !"]],
+		[["alyzee", "Les adultes parlent de la job…"], ["charlotte", "Venez, on va jouer dans ma chambre !"],
+			["felix", "Avec les bonbons !"]],
+	],
+	"gateau": [
+		[["papa", "Éteignez les lumières !"], ["charlotte", "Maman, ferme tes yeux !"],
+			["maman", "Qu'est-ce que vous me préparez encore ?"]],
+		[["grand_maman", "C'est l'heure du gâteau !"], ["oncle", "Enfin, le dessert !"], ["maman", "Encore ? Vous êtes fous !"]],
+	],
+	# Papa appelle les invités (la cuisine, pendant que Maman est partie).
+	"telephone": [
+		[["papa", "Allo, Ginette ? C'est pour la surprise…"], ["papa", "Sept heures. Pis chut, hein !"],
+			["papa", "Non, non, pas de cadeau gros de même !"], ["papa", "OK. Pis dis-le à Réjean. Bye !"]],
+		[["papa", "Allo, belle-maman ? Oui, c'est moi."], ["papa", "Le gâteau ? Oui, je l'ai caché."],
+			["papa", "Non, non, elle se doute de rien !"], ["papa", "Parfait. À tantôt !"]],
+		[["papa", "Sylvie ? C'est pour la fête de ma blonde."], ["papa", "Apporte ta guitare… Non, apporte-la pas."],
+			["papa", "Ha ha ! OK, à ce soir !"]],
+	],
+	# Maman déballe un cadeau.
+	"cadeau": [
+		[["ginette", "C'est de notre part, à Réjean pis moi !"], ["maman", "Oh ! Des pantoufles en Phentex !"],
+			["rejean", "Ginette les a tricotées elle-même."], ["maman", "Elles sont… tellement chaudes !"]],
+		[["tante", "Ouvre le mien, ouvre le mien !"], ["maman", "Un livre de recettes de lasagne…"],
+			["papa", "Hein ? Elle est pas bonne, ma lasagne ?"], ["tante", "C'est pour t'aider, mon grand."]],
+		[["oncle", "Celui-là, je l'ai emballé moi-même."], ["maman", "On voit ça… y a douze rouleaux de tape !"],
+			["oncle", "Je voulais pas qu'il se sauve."], ["maman", "Oh ! Des chocolats !"]],
+		[["sylvie", "Pour ma meilleure amie !"], ["maman", "Un panier de spa ? T'es donc ben fine !"],
+			["sylvie", "Pis un coupon : une journée sans vaisselle !"], ["papa", "Je pense que ça, c'est pour moi…"]],
+		[["papa", "Pis ça, c'est de la part de Blanche."], ["maman", "Hein ? Un os en caoutchouc ?"],
+			["papa", "Elle l'a choisi toute seule."], ["maman", "Ben oui… pour elle-même !"]],
+		[["grand_papa", "On savait pas quoi te donner…"], ["maman", "Une carte avec vingt piasses ? Merci, Papa !"],
+			["grand_papa", "Dépense-les pas toutes en même temps !"]],
+		[["marc", "C'est pas grand-chose…"], ["maman", "Un billet de loto !"], ["marc", "Si tu gagnes, on partage, hein ?"]],
+	],
+	# Le discours de Papa, au souper.
+	"discours": [
+		[["papa", "Hum hum ! Un petit discours…"], ["oncle", "Pas trop long, la lasagne refroidit !"],
+			["papa", "À la plus belle, la plus fine, la plus patiente…"], ["papa", "…qui endure mes jokes depuis quinze ans !"],
+			["tous", "SANTÉ !"]],
+		[["papa", "J'aimerais lever mon verre…"], ["papa", "À ma blonde, qui fait des miracles tous les jours."],
+			["grand_maman", "Elle a de qui tenir !"], ["tous", "SANTÉ ! BONNE FÊTE !"]],
+		[["papa", "Silence, silence ! Un toast !"], ["papa", "À Maman, la reine de la maison…"],
+			["papa", "…pis de la télécommande."], ["tous", "SANTÉ !"]],
+	],
+	# On chante bonne fête à Maman, et elle souffle les chandelles.
+	"chanson": [
+		[["tous", "♪ Bonne fête, Maman ! ♪"], ["tous", "♪ Bonne fête, Maman ! ♪"], ["charlotte", "Fais un vœu, Maman !"],
+			["maman", "Fffffff… !"], ["tous", "BRAVO !"]],
+		[["papa", "Tout le monde : un, deux, trois…"], ["tous", "♪ Bonne fête à toi ! ♪"], ["grand_papa", "♪ …à toi-oi ! ♪"],
+			["maman", "Vous êtes tellement fins…"], ["charlotte", "Souffle, Maman, souffle !"]],
+	],
 }
 const PAPA := {
 	"in": ["Je fais juste passer !", "Chaud devant !", "Tassez-vous, j'ai les bras pleins."],
@@ -301,6 +484,68 @@ const TABLE_TALK := [
 		["papa", "Quoi ? Qui l'a mangé ?"]]},
 	{"sur": ["film"], "lines": [["charlotte", "Papa, tu dors ?"], ["papa", "Non, non… je repose mes yeux."]]},
 	{"sur": ["film"], "lines": [["papa", "Je gage qu'il se fait manger, lui."], ["maman", "Chut ! Pas de divulgâcheur !"]]},
+	# à la fête de Maman
+	{"sur": ["anniversaire"], "lines": [["grand_papa", "Dans mon temps, une fête, c'était une tarte pis au lit."],
+		["grand_maman", "Pis t'étais content !"], ["grand_papa", "J'étais jeune, je savais pas."]]},
+	{"sur": ["anniversaire"], "lines": [["oncle", "Réjean, ta souffleuse, a part-tu ?"], ["rejean", "Quand a veut. Comme Ginette."],
+		["ginette", "Réjean !"]]},
+	{"sur": ["anniversaire"], "lines": [["sylvie", "Te rappelles-tu, au cégep ?"], ["marc", "Elle parle encore du cégep…"],
+		["sylvie", "C'était les meilleures années !"]]},
+	{"sur": ["anniversaire"], "lines": [["josee", "Pis toi, tu fais quoi dans la vie ?"], ["marc", "Je répare des ascenseurs."],
+		["josee", "Ça doit avoir des hauts pis des bas."], ["marc", "…Je l'avais jamais entendue, celle-là."]]},
+	{"sur": ["anniversaire"], "lines": [["tante", "Ginette, ta robe est ben belle !"], ["ginette", "Merci ! Je l'ai eue en spécial."],
+		["tante", "Moi aussi, j'aime ça, les spéciaux !"]]},
+	{"sur": ["anniversaire"], "lines": [["papa", "Le gâteau est caché dans le frigo."], ["oncle", "Pourquoi tu me dis ça ?"],
+		["papa", "Pour que tu le trouves pas."], ["oncle", "Trop tard, je l'ai vu en arrivant."]]},
+	{"sur": ["anniversaire"], "lines": [["grand_maman", "Ta lasagne est presque aussi bonne que la mienne."],
+		["papa", "Presque ?"], ["grand_maman", "Presque, mon beau."]]},
+	{"sur": ["anniversaire"], "lines": [["rejean", "Votre chienne me fixe."], ["papa", "Fixe-la pas, ça l'encourage."],
+		["rejean", "Elle a des yeux de vendeur de chars."]]},
+	{"sur": ["anniversaire"], "lines": [["ginette", "Charlotte est rendue grande, hein ?"],
+		["grand_maman", "Elle tient de sa grand-mère."], ["grand_papa", "La beauté, oui. Le caractère aussi."]]},
+	{"sur": ["anniversaire"], "lines": [["marc", "Y a-tu encore de la bière ?"], ["sylvie", "Marc, c'est ta quatrième."],
+		["marc", "Je compte pas celles d'avant le souper."]]},
+	{"sur": ["anniversaire"], "lines": [["tante", "As-tu vu la game hier ?"], ["grand_papa", "J'ai dormi pendant la deuxième période."],
+		["oncle", "Chanceux, c'était la pire."]]},
+	{"sur": ["anniversaire"], "lines": [["josee", "C'est quoi, cette musique-là ?"], ["papa", "Ma liste de party. Années 80."],
+		["josee", "C'est ben… nostalgique."]]},
+	{"sur": ["anniversaire"], "lines": [["oncle", "Je fais mon tour de magie après le gâteau."],
+		["tante", "Celui où tu fais disparaître le dessert ?"], ["oncle", "C'est mon meilleur !"]]},
+	{"sur": ["anniversaire"], "lines": [["sylvie", "On fait-tu un karaoké ?"], ["papa", "Pas de karaoké. Les voisins."],
+		["ginette", "On est les voisins !"], ["rejean", "Pis on chante faux, ça fait que…"]]},
+	{"sur": ["anniversaire"], "lines": [["grand_papa", "Quel âge elle a, ta blonde, cette année ?"],
+		["papa", "On compte pus, on fête."], ["grand_papa", "Sage réponse, mon gendre."]]},
+	{"sur": ["anniversaire"], "lines": [["maman", "Qui a invité Ginette pis Réjean ?"],
+		["papa", "Eux autres. Ils ont entendu la musique."], ["ginette", "Bonne fête quand même !"]]},
+	{"sur": ["anniversaire"], "lines": [["maman", "Vous avez tout organisé en cachette ?"], ["papa", "Charlotte m'a aidé."],
+		["maman", "Charlotte sait pas garder un secret !"], ["papa", "Elle l'a dit juste à Blanche."]]},
+	{"sur": ["anniversaire"], "lines": [["maman", "Merci d'être venue, Josée !"], ["josee", "Voyons, je manquerais pas ça !"],
+		["josee", "Pis le bureau est ben plate sans toi."]]},
+	{"sur": ["anniversaire"], "lines": [["felix", "Qui veut voir mon tour de cartes ?"], ["oncle", "Pas encore lui…"],
+		["felix", "Il vient de toi, mon oncle !"]]},
+	{"sur": ["anniversaire"], "lines": [["marc", "Ginette, ta trempette est écœurante !"], ["ginette", "Je mets un secret dedans."],
+		["rejean", "C'est de la mayonnaise."], ["ginette", "Réjean !"]]},
+	{"sur": ["anniversaire"], "lines": [["tante", "Grand-maman a apporté ses carrés aux dattes."], ["oncle", "Encore ?"],
+		["grand_maman", "Je t'ai entendu, mon garçon !"]]},
+	{"sur": ["anniversaire"], "lines": [["papa", "Mon discours, je l'ai pratiqué devant Blanche."], ["sylvie", "Pis ?"],
+		["papa", "Elle s'est endormie au milieu."]]},
+	{"sur": ["anniversaire"], "lines": [["maman", "Papa, t'as pas pris de gâteau ?"], ["grand_papa", "J'attends le deuxième morceau."],
+		["grand_maman", "Il a mangé le premier dans la cuisine."]]},
+	{"sur": ["anniversaire"], "lines": [["rejean", "Ginette, on y va-tu ?"], ["ginette", "Il est même pas huit heures !"],
+		["rejean", "Ben, justement."]]},
+	# les enfants, dans la chambre de Charlotte
+	{"sur": ["anniversaire_enfants"], "lines": [["felix", "Moi, je mange tous les verts."], ["rosalie", "Pis moi, les rouges !"],
+		["alyzee", "Il en reste pus pour moi !"]]},
+	{"sur": ["anniversaire_enfants"], "lines": [["rosalie", "Blanche est la plus belle chienne du monde."],
+		["felix", "Mon chat est plus beau."], ["rosalie", "Ton chat mord !"]]},
+	{"sur": ["anniversaire_enfants"], "lines": [["charlotte", "Pour Maman, j'ai fait une carte."], ["alyzee", "Avec des brillants ?"],
+		["charlotte", "Plein ! Y en a partout dans le salon."]]},
+	{"sur": ["anniversaire_enfants"], "lines": [["felix", "On joue à la tag ?"], ["charlotte", "Pas dans ma chambre !"],
+		["rosalie", "Trop tard, t'es la tag !"]]},
+	{"sur": ["anniversaire_enfants"], "lines": [["alyzee", "Ta mère a l'air contente."], ["charlotte", "Papa a pleuré pendant le discours."],
+		["alyzee", "Mon père aussi pleure aux fêtes."]]},
+	{"sur": ["anniversaire_enfants"], "lines": [["rosalie", "Ton hamster, y mange-tu des jujubes ?"], ["charlotte", "Non ! Juste des graines."],
+		["felix", "Plate, la vie de hamster."]]},
 ]
 ## Ce qu'on dit tout seul, entre deux conversations. Clé "" : à table, à tous les repas ; sinon le moment ou le plat
 ## de la mission.
@@ -316,6 +561,8 @@ const TABLE_SOLO := {
 		"hot_dogs": ["Bonne fête, Charlotte !", "Un hot-dog moutarde-relish : un classique."],
 		"noel": ["Joyeux Noël, tout le monde !", "Qui a caché les tourtières ?", "Encore un petit verre de lait de poule ?"],
 		"film": ["Chut… ça devient bon.", "Oh ! Je l'avais pas vu venir, celle-là."],
+		"anniversaire": ["Bonne fête, mon amour !", "Qui veut encore de la lasagne ?", "La surprise a marché !",
+			"Ma blonde est la plus belle !"],
 	},
 	"charlotte": {
 		"": ["Blanche, t'es la plus belle chienne du monde.", "J'ai fini ! Y a-tu du dessert ?", "Miam !",
@@ -324,13 +571,30 @@ const TABLE_SOLO := {
 		"film": ["J'ai un peu peur…", "Oh ! Il est trop mignon !"],
 		"pyjama": ["Meilleure soirée pyjama de l'univers !", "Encore un ourson…", "Chut… c'est la meilleure partie !"],
 		"noel": ["Le père Noël va-tu passer ?", "J'ai hâte d'ouvrir mes cadeaux !", "Joyeux Noël, Blanche !"],
+		"anniversaire": ["Bonne fête, Maman !", "J'ai fait la carte toute seule !", "C'est quand, le gâteau ?"],
+		"anniversaire_enfants": ["Les bonbons rouges sont à moi !", "Chut, les grands vont nous entendre !"],
 	},
 	"maman": {"": ["Mangez pendant que c'est chaud !", "Ah, enfin assise !", "C'est bon, hein ?"],
-		"noel": ["Joyeux Noël, tout le monde !", "Qui veut du sucre à la crème ?", "Ah, que c'est beau, un sapin !"]},
+		"noel": ["Joyeux Noël, tout le monde !", "Qui veut du sucre à la crème ?", "Ah, que c'est beau, un sapin !"],
+		"anniversaire": ["Merci, merci, tout le monde !", "Vous êtes tellement fins…", "Qui a fait les canapés ? Ils sont délicieux !"]},
 	"alyzee": {"pyjama": ["Trop bon, ce pop-corn !", "Oh ! Le chat a retrouvé sa maison !", "Hi hi hi !",
-		"J'ai les doigts tout collants."]},
-	"tante": {"": ["C'est ben bon !", "Ça fait donc ben longtemps !", "Charlotte a grandi !", "J'aime ta nouvelle déco !"]},
-	"oncle": {"": ["Passe-moi le sel.", "Hé, que c'est bon !", "Pis, la job ?", "Y a-tu encore du vin ?"]},
+		"J'ai les doigts tout collants."], "anniversaire_enfants": ["Trop bons, les jujubes !", "Hi hi hi !"],
+		"anniversaire": ["Bonne fête, madame !", "Le gâteau a l'air trop bon !"]},
+	"grand_maman": {"anniversaire": ["Ma fille, t'es ben belle !", "Mangez, mangez, y en a plein !", "Ça me rappelle ma fête…"]},
+	"grand_papa": {"anniversaire": ["Bon, on mange-tu ?", "Ah, que c'est bon !", "Dans mon temps…"]},
+	"ginette": {"anniversaire": ["Belle fête, hein ?", "Je prendrais ben un autre canapé.", "Réjean, tiens-toi droit."]},
+	"rejean": {"anniversaire": ["Belle fête, belle fête.", "Y a-tu de la bière ?", "Hmm, des crevettes."]},
+	"sylvie": {"anniversaire": ["Bonne fête, ma belle !", "Qui veut danser ?", "Trop bon, ce vin-là !"]},
+	"marc": {"anniversaire": ["Y a-tu encore de la bière ?", "Elle est bonne, la trempette !", "Go Habs go !"]},
+	"josee": {"anniversaire": ["Ta maison est tellement belle !", "J'adore la déco !", "Qui a fait le gâteau ?"]},
+	"felix": {"anniversaire": ["J'ai faim de gâteau !", "Qui veut voir un tour de magie ?"],
+		"anniversaire_enfants": ["Les verts sont à moi !", "On joue à la tag ?"]},
+	"rosalie": {"anniversaire": ["Blanche est trop cute !", "Bonne fête, ma tante !"],
+		"anniversaire_enfants": ["Je veux un jujube rouge !", "Blanche, viens ici !"]},
+	"tante": {"": ["C'est ben bon !", "Ça fait donc ben longtemps !", "Charlotte a grandi !", "J'aime ta nouvelle déco !"],
+		"anniversaire": ["Bonne fête, ma belle-sœur !", "C'est ben bon !", "Quelle belle fête !"]},
+	"oncle": {"": ["Passe-moi le sel.", "Hé, que c'est bon !", "Pis, la job ?", "Y a-tu encore du vin ?"],
+		"anniversaire": ["Y a-tu encore des crevettes ?", "Bonne fête, la fêtée !", "Je fais mon tour de magie tantôt."]},
 }
 
 const TUTORIAL := {

@@ -1,0 +1,670 @@
+{
+  "id": 17,
+  "meal": "La fête de Maman",
+  "novelty": "Toute la maison",
+  "onglet": "fetes",
+  "moment": "fete",
+  "jasette": "anniversaire",
+  "intro": [
+    "C'est la fête de Maman ! Papa organise une surprise, avec une douzaine d'invités.",
+    "La fête se promène partout dans la maison : la cuisine, le salon, la salle à manger, la chambre de Charlotte…",
+    "Cinq actes, une pièce chacun. Tes points te suivent d'une pièce à l'autre.",
+    "Pis le gâteau de Maman, à la fin… Bonne chance, agente Blanche."
+  ],
+  "duration": 50,
+  "hint_min": 0.38,
+  "window_mult": 0.8,
+  "look": [
+    1.4,
+    2.2
+  ],
+  "stations": [
+    "servir"
+  ],
+  "move_chance": 0.45,
+  "feint_chance": 0.22,
+  "surprise_chance": 0.0,
+  "round_chance": 0.12,
+  "noise": true,
+  "noisy_spots": [],
+  "serve": false,
+  "helpers": [],
+  "spots": [],
+  "weights": [
+    0.35,
+    0.45,
+    0.2
+  ],
+  "spawn": [
+    1.6,
+    2.6
+  ],
+  "max_items": 5,
+  "treasure_at": 0.6,
+  "treasure_points": 600,
+  "foods": {},
+  "walker_drops": 0.25,
+  "repliques": "maman_fete",
+  "repeat_max": 10,
+  "stars": [
+    2000,
+    3400,
+    4850
+  ],
+  "actes": [
+    {
+      "piece": "cuisine",
+      "titre": "Les préparatifs en cachette",
+      "carte": "Maman est partie prendre une marche. Papa prépare la surprise dans la cuisine…",
+      "meal": "1 · Les préparatifs",
+      "watcher": "papa",
+      "repliques": "papa_fete",
+      "moment": "midi",
+      "duration": 45,
+      "hint_min": 0.42,
+      "window_mult": 0.84,
+      "look": [
+        1.3,
+        2.0
+      ],
+      "stations": [
+        "ilot",
+        "planche",
+        "four",
+        "frigo",
+        "cuisiniere"
+      ],
+      "move_chance": 0.5,
+      "feint_chance": 0.25,
+      "round_chance": 0.12,
+      "noisy_spots": [
+        "nord_droite",
+        "coin_brique",
+        "ilot_est"
+      ],
+      "helpers": [
+        "charlotte"
+      ],
+      "spots": [
+        "nord_gauche",
+        "nord_droite",
+        "est_evier",
+        "lave_vaisselle",
+        "ilot_est",
+        "ilot_sud",
+        "ilot_ouest",
+        "coin_brique",
+        "buffet"
+      ],
+      "spawn": [
+        1.6,
+        2.6
+      ],
+      "max_items": 5,
+      "treasure_at": 0.6,
+      "treasure_points": 500,
+      "foods": {
+        "crumb": [
+          "miette",
+          "Miette de craquelin"
+        ],
+        "small": [
+          "canape",
+          "Canapé au saumon"
+        ],
+        "big": [
+          "brochette",
+          "Brochette tomate-bocconcini"
+        ],
+        "treasure": [
+          "plateau_crevettes",
+          "LE PLATEAU DE CREVETTES"
+        ]
+      },
+      "moments": [
+        {
+          "at": 0.35,
+          "activity": "telephone",
+          "who": "papa"
+        }
+      ],
+      "activity_text": {
+        "ilot": "monte les canapés",
+        "couper": "coupe les crudités",
+        "four": "surveille les bouchées",
+        "frigo": "cache le gâteau au frigo",
+        "brasser": "brasse la trempette",
+        "telephone": "appelle les invités",
+        "charlotte": "écoute Charlotte"
+      },
+      "presque": "Maman s'en vient ! Vite, tout le monde au salon !"
+    },
+    {
+      "piece": "salon",
+      "titre": "Surprise !",
+      "carte": "Chut… les lumières s'éteignent, Maman ouvre la porte…",
+      "debut": "surprise",
+      "meal": "2 · L'apéro et les cadeaux",
+      "moment": "fete",
+      "duration": 50,
+      "hint_min": 0.4,
+      "window_mult": 0.76,
+      "look": [
+        1.4,
+        2.2
+      ],
+      "stations": [
+        "fete_divan",
+        "fete_cuisine"
+      ],
+      "move_chance": 0.35,
+      "feint_chance": 0.28,
+      "round_chance": 0.0,
+      "noisy_spots": [
+        "piano"
+      ],
+      "serve": true,
+      "spots": [
+        "table_basse_nord",
+        "table_basse_ouest",
+        "table_basse_est",
+        "table_basse_sud",
+        "piano"
+      ],
+      "max_items": 4,
+      "treasure_at": 0.7,
+      "treasure_points": 500,
+      "seated": [
+        {
+          "who": "papa",
+          "seat": "divan_papa",
+          "role": "decor",
+          "pose": "jaser"
+        },
+        {
+          "who": "grand_papa",
+          "seat": "berceuse",
+          "role": "decor",
+          "pose": "jaser"
+        }
+      ],
+      "walkers": [
+        {
+          "who": "tante",
+          "start": "salon_est",
+          "points": [
+            "salon_est",
+            "fenetre",
+            "salon_ouest"
+          ]
+        },
+        {
+          "who": "oncle",
+          "start": "entree",
+          "points": [
+            "entree",
+            "salon_ouest",
+            "fenetre"
+          ]
+        },
+        {
+          "who": "ginette",
+          "start": "salon_ouest",
+          "points": [
+            "salon_ouest",
+            "salon_est",
+            "entree"
+          ]
+        },
+        {
+          "who": "rejean",
+          "start": "fenetre",
+          "points": [
+            "fenetre",
+            "salon_est",
+            "salon_ouest"
+          ]
+        }
+      ],
+      "figurants": [
+        {
+          "who": "sylvie",
+          "at": "fig_fenetre_ouest",
+          "pose": "chat"
+        },
+        {
+          "who": "marc",
+          "at": "fig_entree",
+          "pose": "jaser"
+        }
+      ],
+      "foods": {
+        "crumb": [
+          "miette_chips",
+          "Miette de chips"
+        ],
+        "small": [
+          "crevette",
+          "Crevette"
+        ],
+        "big": [
+          "bol_chips",
+          "Bol de chips"
+        ],
+        "treasure": [
+          "plateau_fromages",
+          "LE PLATEAU DE FROMAGES"
+        ]
+      },
+      "moments": [
+        {
+          "at": 0.22,
+          "activity": "cadeau"
+        },
+        {
+          "at": 0.6,
+          "activity": "cadeau"
+        }
+      ],
+      "activity_text": {
+        "jaser": "jase avec la visite",
+        "cuisine": "va chercher des verres",
+        "cadeau": "déballe un cadeau"
+      },
+      "presque": "Le souper est servi ! À table !"
+    },
+    {
+      "piece": "salle_a_manger",
+      "titre": "Le souper de fête",
+      "carte": "Papa a fait sa fameuse lasagne. Tout le monde passe à table !",
+      "debut": "a_table",
+      "meal": "3 · Le souper de fête",
+      "moment": "soir",
+      "plat": "lasagne",
+      "duration": 55,
+      "hint_min": 0.39,
+      "window_mult": 0.76,
+      "look": [
+        1.4,
+        2.2
+      ],
+      "stations": [
+        "servir",
+        "buffet",
+        "assise",
+        "cuisine"
+      ],
+      "move_chance": 0.5,
+      "feint_chance": 0.28,
+      "round_chance": 0.12,
+      "noisy_spots": [
+        "buffet_est",
+        "table_ouest"
+      ],
+      "serve": true,
+      "spots": [
+        "table_nord",
+        "table_sud",
+        "table_ouest",
+        "table_est",
+        "buffet_est",
+        "buffet_ouest"
+      ],
+      "max_items": 5,
+      "treasure_at": 0.65,
+      "treasure_points": 700,
+      "seated": [
+        {
+          "who": "grand_maman",
+          "seat": "sud_est",
+          "role": "complice"
+        },
+        {
+          "who": "tante",
+          "seat": "nord_ouest",
+          "role": "temoin"
+        },
+        {
+          "who": "oncle",
+          "seat": "nord_est",
+          "role": "temoin"
+        }
+      ],
+      "slip_wait": [
+        9.0,
+        14.0
+      ],
+      "walkers": [
+        {
+          "who": "papa",
+          "start": "lampe",
+          "points": [
+            "lampe",
+            "buffet_coin"
+          ]
+        }
+      ],
+      "figurants": [
+        {
+          "who": "josee",
+          "at": "fig_coin_est",
+          "pose": "chat"
+        },
+        {
+          "who": "ginette",
+          "at": "fig_ouest",
+          "pose": "jaser"
+        }
+      ],
+      "foods": {
+        "crumb": [
+          "miette_pain_ail",
+          "Miette de pain à l'ail"
+        ],
+        "small": [
+          "pain_ail",
+          "Pain à l'ail"
+        ],
+        "big": [
+          "carre_lasagne",
+          "Carré de lasagne"
+        ],
+        "treasure": [
+          "lasagne",
+          "LA LASAGNE DE PAPA"
+        ]
+      },
+      "moments": [
+        {
+          "at": 0.42,
+          "activity": "discours",
+          "who": "papa"
+        }
+      ],
+      "activity_text": {
+        "servir": "sert la lasagne",
+        "buffet": "verse du vin",
+        "manger": "jase à table",
+        "cuisine": "est à la cuisine",
+        "discours": "écoute le discours de Papa"
+      },
+      "presque": "Les enfants se sauvent dans la chambre de Charlotte !"
+    },
+    {
+      "piece": "chambre",
+      "titre": "Les enfants s'éclipsent",
+      "carte": "Pendant que les grands jasent, les enfants montent les sacs de bonbons dans la chambre…",
+      "debut": "chambre",
+      "meal": "4 · Les bonbons des enfants",
+      "watcher": "charlotte",
+      "repliques": "charlotte_fete",
+      "moment": "pyjama",
+      "duration": 40,
+      "hint_min": 0.39,
+      "window_mult": 0.78,
+      "look": [
+        1.3,
+        2.1
+      ],
+      "stations": [
+        "nid",
+        "hamster",
+        "danse",
+        "cuisine"
+      ],
+      "move_chance": 0.5,
+      "feint_chance": 0.28,
+      "round_chance": 0.1,
+      "noisy_spots": [
+        "bureau"
+      ],
+      "serve": true,
+      "spots": [
+        "lit",
+        "commode",
+        "bureau",
+        "plateau_ouest",
+        "plateau_sud",
+        "plateau_est"
+      ],
+      "max_items": 5,
+      "treasure_at": 0.6,
+      "treasure_points": 500,
+      "seated": [
+        {
+          "who": "alyzee",
+          "seat": "nid_est",
+          "role": "temoin"
+        }
+      ],
+      "walkers": [
+        {
+          "who": "felix",
+          "start": "porte",
+          "points": [
+            "porte",
+            "nord",
+            "bureau_nord"
+          ]
+        },
+        {
+          "who": "rosalie",
+          "start": "nord",
+          "points": [
+            "nord",
+            "bureau_nord",
+            "porte"
+          ]
+        }
+      ],
+      "walker_drops": 0.35,
+      "foods": {
+        "crumb": [
+          "grain_popcorn",
+          "Grain de pop-corn"
+        ],
+        "small": [
+          "oursons",
+          "Oursons en jujube"
+        ],
+        "big": [
+          "bubly",
+          "Canette de bubly"
+        ],
+        "treasure": [
+          "sac_bonbons",
+          "LE SAC DE BONBONS"
+        ]
+      },
+      "activity_text": {
+        "film": "montre ses jeux",
+        "hamster": "montre son hamster",
+        "danse": "fait la danse de la fête",
+        "cuisine": "va chercher des bonbons"
+      },
+      "presque": "Les lumières s'éteignent en bas… c'est l'heure du gâteau !",
+      "jasette": "anniversaire_enfants"
+    },
+    {
+      "piece": "fetes",
+      "titre": "Le gâteau !",
+      "carte": "Tout le monde se rassemble, de la salle à manger au salon. Où est le gâteau ?",
+      "debut": "gateau",
+      "meal": "5 · Le gâteau de Maman",
+      "moment": "fete",
+      "plat": "plateau_crevettes",
+      "duration": 60,
+      "hint_min": 0.38,
+      "window_mult": 0.7,
+      "look": [
+        1.5,
+        2.4
+      ],
+      "stations": [
+        "servir",
+        "buffet",
+        "assise",
+        "cuisine",
+        "divan_maman"
+      ],
+      "move_chance": 0.3,
+      "feint_chance": 0.3,
+      "round_chance": 0.18,
+      "noisy_spots": [
+        "buffet_est",
+        "piano",
+        "table_ouest"
+      ],
+      "serve": true,
+      "spots": [
+        "table_nord",
+        "table_sud",
+        "table_ouest",
+        "table_est",
+        "buffet_est",
+        "buffet_ouest",
+        "table_basse_nord",
+        "table_basse_ouest",
+        "table_basse_est",
+        "table_basse_sud",
+        "piano"
+      ],
+      "max_items": 5,
+      "treasure_at": 0.56,
+      "treasure_points": 900,
+      "seated": [
+        {
+          "who": "charlotte",
+          "seat": "sud_est",
+          "role": "complice"
+        },
+        {
+          "who": "grand_maman",
+          "seat": "nord_ouest",
+          "role": "temoin"
+        },
+        {
+          "who": "grand_papa",
+          "seat": "nord_est",
+          "role": "decor",
+          "pose": "manger"
+        },
+        {
+          "who": "alyzee",
+          "seat": "berceuse",
+          "role": "decor",
+          "pose": "seated"
+        }
+      ],
+      "slip_wait": [
+        14.0,
+        20.0
+      ],
+      "walkers": [
+        {
+          "who": "papa",
+          "start": "sdm_sud",
+          "points": [
+            "sdm_sud",
+            "milieu",
+            "lampe"
+          ]
+        },
+        {
+          "who": "tante",
+          "start": "salon_est",
+          "points": [
+            "salon_est",
+            "milieu",
+            "sdm_sud"
+          ]
+        },
+        {
+          "who": "oncle",
+          "start": "entree",
+          "points": [
+            "entree",
+            "salon_ouest",
+            "milieu"
+          ]
+        },
+        {
+          "who": "felix",
+          "start": "salon_ouest",
+          "points": [
+            "salon_ouest",
+            "salon_est",
+            "sdm_ouest"
+          ]
+        }
+      ],
+      "figurants": [
+        {
+          "who": "ginette",
+          "at": "fig_entree",
+          "pose": "chat"
+        },
+        {
+          "who": "rejean",
+          "at": "fig_fenetre_ouest",
+          "pose": "jaser"
+        },
+        {
+          "who": "sylvie",
+          "at": "fig_ouest",
+          "pose": "chat"
+        },
+        {
+          "who": "marc",
+          "at": "fig_sapin",
+          "pose": "jaser"
+        },
+        {
+          "who": "josee",
+          "at": "buffet_coin",
+          "pose": "chat"
+        },
+        {
+          "who": "rosalie",
+          "at": "fig_buffet_ouest",
+          "pose": "wave"
+        }
+      ],
+      "foods": {
+        "crumb": [
+          "miette_gateau",
+          "Miette de gâteau"
+        ],
+        "small": [
+          "canape",
+          "Canapé au saumon"
+        ],
+        "big": [
+          "part_gateau_maman",
+          "Pointe de gâteau"
+        ],
+        "treasure": [
+          "gateau_maman",
+          "LE GÂTEAU DE MAMAN"
+        ]
+      },
+      "moments": [
+        {
+          "at": 0.46,
+          "activity": "chanson"
+        }
+      ],
+      "activity_text": {
+        "servir": "sert des crevettes",
+        "buffet": "range les cadeaux",
+        "manger": "jase à table",
+        "cuisine": "est à la cuisine",
+        "jaser": "jase avec la visite",
+        "chanson": "se fait chanter bonne fête !"
+      },
+      "repeat_max": 14
+    }
+  ],
+  "presque": "La fête achève ! Profites-en !",
+  "visite_contourne": true
+}

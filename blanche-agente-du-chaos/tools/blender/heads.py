@@ -109,6 +109,44 @@ LOOKS = {
 }
 
 
+def _like(base, **changes):
+    """Une tête faite d'une autre : on reprend ses mesures et on change ce qui est donné (les dictionnaires se fondent)."""
+    out = {key: (dict(value) if isinstance(value, dict) else value) for key, value in LOOKS[base].items()}
+    for key, value in changes.items():
+        if isinstance(value, dict) and isinstance(out.get(key), dict):
+            out[key].update(value)
+        else:
+            out[key] = value
+    if out["hair"].get("long", 0.0) > 0.0:
+        out["hair"].setdefault("wave", 0.01)
+        out["hair"].setdefault("part", 0.0)
+        out["hair"].setdefault("narrow", 0.93)
+    return out
+
+
+# Les invités de la fête de Maman (inventés, aucun visage réel).
+# grand-maman : le visage rond de ma tante, plus menu, les cheveux blancs relevés en chignon
+LOOKS["grand_maman"] = _like("tante", size=0.94, eye=dict(size=0.92, lash=0.6), blush=(0.046, -0.026, 0.30),
+                             mouth=dict(lips=0.75), hair=dict(long=0.0, forehead=0.074, bun=0.048))
+# grand-papa : un long visage, les sourcils broussailleux, le front dégarni
+LOOKS["grand_papa"] = _like("oncle", size=0.96, brow=dict(thick=1.8), eye=dict(size=0.85), hair=dict(long=0.0, forehead=0.112))
+# Ginette, la voisine : une permanente rousse frisée
+LOOKS["ginette"] = _like("tante", eye=dict(size=1.04), hair=dict(long=0.15, wave=0.022, part=0.025, forehead=0.07, narrow=0.98))
+# Réjean, son mari : la moustache, les cheveux courts poivre et sel
+LOOKS["rejean"] = _like("papa", size=0.97, eye=dict(size=0.9), hair=dict(long=0.0, forehead=0.092))
+# Sylvie, l'amie de Maman : de longs cheveux blonds et raides
+LOOKS["sylvie"] = _like("maman", eye=dict(size=1.08), hair=dict(long=0.29, wave=0.004, part=-0.018, forehead=0.074, narrow=0.9))
+# Marc, son chum : la barbe courte, les cheveux foncés
+LOOKS["marc"] = _like("papa", hair=dict(long=0.0, forehead=0.078), brow=dict(thick=1.5))
+# Josée, la collègue : un carré brun foncé
+LOOKS["josee"] = _like("maman", eye=dict(size=1.06), mouth=dict(lips=1.1),
+                       hair=dict(long=0.11, wave=0.006, part=0.0, forehead=0.07, narrow=0.96))
+# les cousins : Félix (neuf ans, cheveux courts) et Rosalie (six ans, couettes ondulées)
+LOOKS["felix"] = _like("charlotte", eye=dict(size=1.2, lash=0.4), mouth=dict(width=0.9), hair=dict(long=0.0, forehead=0.07))
+LOOKS["rosalie"] = _like("alyzee", size=0.99, eye=dict(size=1.32), blush=(0.050, -0.030, 0.5),
+                         hair=dict(long=0.2, wave=0.017, part=0.016, forehead=0.07, narrow=0.95))
+
+
 def build(who, armature, spec, hc, hr, rng):
     """`hc` : centre de la tête ; `hr` : échelle de la tête selon la taille du personnage."""
     look = LOOKS[spec.get("look", who)]
@@ -404,6 +442,10 @@ def _short_hair(armature, spec, style, hc, hr, H, rng):
         path, radii = C.curve([H(x - lean * 0.4, top - 0.009, z + 0.008), H(x + lean * 0.2, top + lift - 0.002, z - 0.006),
                                H(x + lean, top - 0.007, z - 0.032)], [0.0075 * hr, 0.0090 * hr, 0.0028 * hr], 5)
         hair.tube(path, radii, mat, seg=8, squash=(1.0, 0.7), cap_rings=3)
+    if style.get("bun", 0.0) > 0.0:
+        # un chignon rond, haut derrière la tête
+        r = style["bun"]
+        hair.ball(H(0.0, 0.095, -0.085), (r * hr, r * 0.9 * hr, r * 0.95 * hr), mat)
     ob = hair.build()
     C.remesh(ob, 0.0030, 5, 0.36)
     _hair_paint(ob, spec, hc, hr, 0.075, 0.130)

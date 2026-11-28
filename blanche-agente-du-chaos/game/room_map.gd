@@ -40,6 +40,16 @@ var ring := PackedVector2Array()
 var surfaces: Dictionary = {}
 
 
+## Un point nommé du plan : une place où se tenir debout sans bouger (`"debout"`), ou un point de passage.
+func point(name_: String) -> Vector2:
+	return vec(data.get("debout", {}).get(name_, data.get("waypoints", {}).get(name_, [0.0, 0.0])))
+
+
+## Ce nom est-il une place debout ou un point de passage du plan ?
+func has_point(name_: String) -> bool:
+	return data.get("debout", {}).has(name_) or data.get("waypoints", {}).has(name_)
+
+
 func _init(piece := "cuisine") -> void:
 	id = piece
 	var path := FOLDER % piece

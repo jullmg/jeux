@@ -66,22 +66,35 @@ func _performance() -> void:
 	else:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
 	await wait(2.0)
-	var ids: Array = [1, 8, 9, 12, 13, 14, 15, 16]
+	# « 17:4 » : la mission 17, à son acte 5 (le premier est 0).
+	var ids: Array = ["1", "8", "9", "12", "13", "14", "15", "16", "17", "17:2", "17:4"]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--perf="):
-			ids = Array(a.get_slice("=", 1).split(",")).map(func(s: String) -> int: return int(s))
-	for id: int in ids:
+			ids = Array(a.get_slice("=", 1).split(","))
+	for which: String in ids:
+		var id := int(which.get_slice(":", 0))
+		var act := int(which.get_slice(":", 1)) if which.contains(":") else 0
 		var begin := Time.get_ticks_usec()
 		play(id, "equilibre", 40 + id)
 		await get_tree().process_frame
 		var load_ms := (Time.get_ticks_usec() - begin) / 1000.0
+		while main.sim.act < act:
+			main.sim._next_act()
+			# Comme en jeu : l'événement est traité dans la même image que le pas des règles.
+			main._handle_events()
+			await get_tree().process_frame
+		main._entracte = minf(main._entracte, 0.01)
 		await wait(3.0)
 		var times: Array[float] = []
 		var last := Time.get_ticks_usec()
 		var until_ := last + 20_000_000
 		var calls := 0
+		var process_ms := 0.0
+		var frames_ := 0
 		while last < until_:
 			await get_tree().process_frame
+			process_ms += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+			frames_ += 1
 			var now := Time.get_ticks_usec()
 			times.append((now - last) / 1000.0)
 			if now - last > 40000 and OS.get_cmdline_user_args().has("--pics"):
@@ -94,9 +107,10 @@ func _performance() -> void:
 		var total := 0.0
 		for t in times:
 			total += t
-		print("PERF 3D calculée à %.0f %%" % (get_window().scaling_3d_scale * 100.0))
-		print("PERF niveau %d : %.0f images/s en moyenne, 99 %% des images sous %.1f ms, pire %.1f ms, %d appels de dessin, chargement %.0f ms, fenêtre %s" % [
-			id, 1000.0 / (total / times.size()), times[int(times.size() * 0.99)], times.back(), calls, load_ms,
+		print("PERF 3D calculée à %.0f %%, scripts %.2f ms par image" % [get_window().scaling_3d_scale * 100.0,
+			process_ms / maxf(1.0, frames_)])
+		print("PERF niveau %s : %.0f images/s en moyenne, 99 %% des images sous %.1f ms, pire %.1f ms, %d appels de dessin, chargement %.0f ms, fenêtre %s" % [
+			which, 1000.0 / (total / times.size()), times[int(times.size() * 0.99)], times.back(), calls, load_ms,
 			str(DisplayServer.window_get_size())])
 	for i in 20:
 		play(1 + i % Levels.COUNT, "equilibre", i)
@@ -428,6 +442,43 @@ func _run() -> void:
 		main.speed = 1
 		await wait(0.6)
 		await shot("83_pyjama_jeu")
+	if wants("fete"):
+		# La fête de Maman : la carte et le jeu de chaque acte, et chacun de ses moments.
+		play(17, "equilibre", 11)
+		await wait(0.9)
+		await shot("90_fete_carte_1")
+		await wait(3.0)
+		await shot("91_fete_cuisine")
+		var moments := {0: "telephone", 1: "cadeau", 2: "discours", 4: "chanson"}
+		for act in 5:
+			if act > 0:
+				main.speed = 8
+				await until(func() -> bool: return main.sim.act == act, 20000)
+				main.speed = 1
+				await wait(0.6)
+				await shot("9%d_fete_carte_%d" % [act * 2, act + 1])
+				await wait(2.9)
+				await shot("9%d_fete_acte_%d" % [act * 2 + 1, act + 1])
+			if moments.has(act):
+				main.speed = 6
+				await until(func() -> bool: return main.sim.in_moment() or main.sim.act != act, 20000)
+				main.speed = 1
+				await wait(1.6)
+				await shot("9%d_fete_moment_%s_a" % [act * 2 + 1, moments[act]])
+				await wait(3.2)
+				await shot("9%d_fete_moment_%s_b" % [act * 2 + 1, moments[act]])
+		main.speed = 6
+		await until(func() -> bool: return main.sim.treasure_due < 0.0, 20000)
+		main.speed = 1
+		await wait(0.8)
+		await shot("99_fete_gateau")
+		main.speed = 8
+		await until(func() -> bool: return main.sim.over, 20000)
+		main.speed = 1
+		await wait(0.8)
+		await shot("99_fete_fin")
+		await wait(4.0)
+		await shot("99_fete_resultat")
 	if wants("situations"):
 		play(5, "equilibre", 3)
 		# Maman est envoyée à chaque poste, sans attendre que le hasard l'y mène.

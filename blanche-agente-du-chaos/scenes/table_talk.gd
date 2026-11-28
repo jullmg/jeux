@@ -36,7 +36,8 @@ func _init(sim_: Sim, stage_: Stage, hud_: Hud, rng_: RandomNumberGenerator) -> 
 	stage = stage_
 	hud = hud_
 	rng = rng_
-	_tags = [str(sim.level.get("moment", "")), str(sim.level.get("plat", ""))]
+	# Le moment, le plat et le sujet de la mission (la fête de Maman : « anniversaire », ou celle des enfants).
+	_tags = [str(sim.level.get("moment", "")), str(sim.level.get("plat", "")), str(sim.level.get("jasette", ""))]
 	_at_table = sim.map.id == "salle_a_manger"
 	_rest = rng.randf_range(2.5, 4.0)
 
@@ -74,7 +75,7 @@ func step(delta: float) -> void:
 
 ## Personne ne surveille ni ne chicane : on peut jaser sans cacher ce qui compte.
 func _calm() -> bool:
-	if sim.activity == "chicane" or sim.snitching():
+	if sim.activity == "chicane" or sim.snitching() or sim.in_moment():
 		return false
 	return sim.mom_state == Sim.Mom.BUSY or sim.mom_state == Sim.Mom.WALK
 
@@ -144,6 +145,8 @@ func _free_people() -> Dictionary:
 	for w in sim.walkers:
 		if _free(w.who):
 			out[w.who] = w.pos
+	for f: Dictionary in sim.level.get("figurants", []):
+		out[f.who] = sim.map.point(f.at)
 	if _free(sim.watcher):
 		out[sim.watcher] = sim.mom_pos
 	return out
@@ -166,6 +169,10 @@ func _free(who: String) -> bool:
 	for w in sim.walkers:
 		if w.who == who:
 			return w.state == "pause" and w.snitch <= 0.0
+	# Debout sans bouger, à la fête : toujours libre de jaser.
+	for f: Dictionary in sim.level.get("figurants", []):
+		if f.who == who:
+			return true
 	return false
 
 
@@ -183,7 +190,7 @@ func _fits(talk: Dictionary, free: Dictionary) -> bool:
 	var tags: Array = talk.sur
 	if tags.is_empty() and not _at_table:
 		return false
-	if not tags.is_empty() and not (tags.has(_tags[0]) or tags.has(_tags[1])):
+	if not tags.is_empty() and not (tags.has(_tags[0]) or tags.has(_tags[1]) or tags.has(_tags[2])):
 		return false
 	var who := _speakers(talk)
 	for w: String in who:

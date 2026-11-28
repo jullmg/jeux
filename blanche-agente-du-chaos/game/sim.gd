@@ -58,6 +58,8 @@ const ACTIVITY_WINDOWS := {
 	"servir": [2.6, 3.6], "manger": [3.6, 5.0], "buffet": [3.2, 4.4], "disque": [5.0, 6.5], "cuisine": [5.5, 7.5],
 	"hockey": [3.4, 4.8], "but": [7.0, 9.0], "film": [3.6, 5.0], "jaser": [3.0, 4.2],
 	"hamster": [4.2, 5.6], "danse": [3.0, 4.2],
+	# Les moments de la fête de Maman : longs, mais annoncés par leur propre scène (et suivis d'un indice, comme tout).
+	"cadeau": [6.0, 7.5], "discours": [6.5, 8.0], "chanson": [7.0, 8.5],
 }
 ## Le retour de la cuisine s'annonce un peu plus longtemps : il faut lire l'icône au bord de l'écran.
 const RETURN_EXTRA := 0.25
@@ -78,10 +80,25 @@ const WALKER_CHAT := [4.0, 7.5]
 const TV_SCENES := [0.0, 0.15, 0.35, 0.7, 1.0]
 const TV_SCENE_TIME := [3.0, 7.0]
 const TV_RAMP := 0.6
+## La visite qui circule échappe parfois une bouchée en marchant (`"walker_drops"` d'un niveau : la chance par trajet).
+const WALKER_DROP := [0.4, 1.4]
+## Au plus tant de morceaux tombés de la main de quelqu'un, au plancher, à la fois.
+const FLOOR_GIFTS := 2
+## Les grilles de déplacement de chaque pièce, partagées par toutes les parties : pièce → [RoomMap, Nav, Nav].
+static var _grids: Dictionary = {}
 
 
 var map: RoomMap
+## L'acte en cours (une mission en une pièce n'en a qu'un). Ses clés sont celles de la mission, remplacées par les siennes.
 var level: Dictionary
+## Les actes de la mission (`Levels.acts`) et celui qu'on joue.
+var acts: Array[Dictionary] = []
+var act := 0
+## Quand l'acte en cours a commencé (temps de la mission).
+var act_start := 0.0
+## Les moments prévus de l'acte qui ne sont pas encore arrivés, et celui qui se joue (vide s'il n'y en a pas).
+var _moments: Array = []
+var moment := ""
 var nav: Nav
 var mom_nav: Nav
 var rng := RandomNumberGenerator.new()
@@ -163,9 +180,11 @@ var eaten := [0, 0, 0, 0]
 
 func _init(map_: RoomMap, level_: Dictionary, seed_ := 1, nav_: Nav = null, mom_nav_: Nav = null) -> void:
 	map = map_
-	level = level_
+	acts = Levels.acts(level_)
+	level = acts[0]
 	nav = nav_ if nav_ != null else dog_grid(map)
 	mom_nav = mom_nav_ if mom_nav_ != null else mom_grid(map)
+	share_grids(map, nav, mom_nav)
 	rng.seed = seed_
 	time_left = level.duration
 	treasure_due = float(level.duration) * float(level.treasure_at)
@@ -183,11 +202,38 @@ func _init(map_: RoomMap, level_: Dictionary, seed_ := 1, nav_: Nav = null, mom_
 		_spawn_food(Size.SMALL if i == 0 else -1)
 	watcher = level.get("watcher", "maman")
 	_setup_people()
+	_tv_rng.seed = seed_ + 7919
+	_setup_dark()
+	_setup_moments()
+
+
+func _setup_dark() -> void:
 	if level.has("dark"):
-		_tv_rng.seed = seed_ + 7919
 		tv_light = 0.35
 		_tv_target = tv_light
 		_tv_left = _tv_rng.randf_range(TV_SCENE_TIME[0], TV_SCENE_TIME[1])
+	else:
+		tv_light = 1.0
+
+
+func _setup_moments() -> void:
+	_moments = level.get("moments", []).duplicate()
+	_moments.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.at) < float(b.at))
+	moment = ""
+
+
+## Les grilles d'une pièce, faites une seule fois (et partagées avec qui les a déjà faites : `share_grids`).
+static func grids_for(piece: String) -> Array:
+	if not _grids.has(piece):
+		var m := RoomMap.new(piece)
+		_grids[piece] = [m, dog_grid(m), mom_grid(m)]
+	return _grids[piece]
+
+
+## Retient les grilles qu'une scène a déjà faites, pour que l'acte suivant les reprenne.
+static func share_grids(map_: RoomMap, nav_: Nav, mom_nav_: Nav) -> void:
+	if not _grids.has(map_.id):
+		_grids[map_.id] = [map_, nav_, mom_nav_]
 
 
 ## Les grilles de déplacement de Blanche et de Maman (à partager entre les parties).
@@ -388,10 +434,99 @@ func step(dt: float, move: Vector2, grab: bool) -> void:
 	_step_suspicion(dt)
 	_step_tv(dt)
 	_check_caught(dt)
+	_step_moments()
 	if time_left <= 0.0:
+		if act < acts.size() - 1:
+			_next_act()
+			return
 		time_left = 0.0
 		over = true
 		_emit("meal_ready", {"stars": stars()})
+
+
+## Il reste un acte (ou plus) après celui-ci.
+func more_acts() -> bool:
+	return act < acts.size() - 1
+
+
+## Le temps de l'acte écoulé : tout le monde passe à la pièce suivante. Le pointage, le combo et les prises au coin
+## continuent ; la méfiance retombe de moitié (elle a d'autres chats à fouetter).
+func _next_act() -> void:
+	if not mouth.is_empty():
+		# Elle avale tout rond en courant à la pièce suivante.
+		_score(mouth)
+		mouth = {}
+	act += 1
+	level = acts[act]
+	var g := grids_for(Levels.piece_of(level))
+	map = g[0]
+	nav = g[1]
+	mom_nav = g[2]
+	time_left = level.duration
+	act_start = time
+	treasure_due = time + float(level.duration) * float(level.treasure_at)
+	dog_state = Dog.FREE
+	dog_pos = map.corner
+	dog_dir = map.corner_face
+	dog_moving = false
+	dog_still_time = 0.0
+	reach_item = {}
+	reach_progress = 0.0
+	lower_left = 0.0
+	corner_path = PackedVector2Array()
+	corner_left = 0.0
+	# Il faut relâcher le bouton avant de reprendre quoi que ce soit.
+	_grab_used = true
+	food.clear()
+	mom_out = false
+	_serving = false
+	_remote_hint = false
+	mom_path = PackedVector2Array()
+	walk_activity = ""
+	station = level.stations[0]
+	var st: Dictionary = map.stations[station]
+	mom_pos = st.pos
+	mom_dir = st.face
+	helpers.clear()
+	seated.clear()
+	walkers.clear()
+	stool_cool = 0.0
+	suspicion *= 0.5
+	unseen_time = 0.0
+	_caught_timer = 0.0
+	watcher = level.get("watcher", "maman")
+	_emit("act", {"index": act})
+	_enter_busy(st.activity, 1.5)
+	spawn_left = _rand(level.spawn)
+	crumb_left = 1.5
+	helper_left = rng.randf_range(12.0, 18.0)
+	for i in mini(3, int(level.max_items)):
+		_spawn_food(Size.SMALL if i == 0 else -1)
+	_setup_people()
+	_setup_dark()
+	_setup_moments()
+
+
+## Un moment prévu de l'acte (Maman déballe un cadeau, un discours, on chante) : il commence dès qu'elle est occupée
+## dans la pièce, sans surveiller. C'est une longue fenêtre, et ce qui suit passe par un indice, comme toujours.
+func _step_moments() -> void:
+	if _moments.is_empty():
+		return
+	var m: Dictionary = _moments[0]
+	if time - act_start < float(m.at) * float(level.duration):
+		return
+	if mom_state != Mom.BUSY or mom_out or activity == "chicane" or map.stations[station].outside:
+		return
+	_moments.pop_front()
+	mom_dir = map.stations[station].face
+	_enter_busy(str(m.activity))
+	moment = str(m.activity)
+	_emit("moment", {"activity": moment, "who": str(m.get("who", ""))})
+
+
+## Un moment de la fête se joue en ce moment (pour l'affichage : les conversations se taisent).
+func in_moment() -> bool:
+	return moment != "" and mom_state == Mom.BUSY and activity == moment
 
 
 func _step_dog(dt: float, move: Vector2, grab: bool, pressed: bool) -> void:
@@ -808,6 +943,7 @@ func _next_activity() -> void:
 
 
 func _enter_busy(what: String, extra := 0.0) -> void:
+	moment = ""
 	activity = what
 	walk_activity = ""
 	mom_state = Mom.BUSY
@@ -995,7 +1131,8 @@ func _step_helpers(dt: float) -> void:
 					"enter":
 						h.state = "stay"
 						h.t = 4.5
-						if mom_state == Mom.BUSY:
+						# Un moment de la fête (le téléphone, un cadeau) ne se laisse pas interrompre.
+						if mom_state == Mom.BUSY and moment == "":
 							_enter_busy("charlotte")
 							_emit("distract")
 					"cross":
@@ -1112,7 +1249,7 @@ func _setup_people() -> void:
 	for w: Dictionary in level.get("walkers", []):
 		var at: Vector2 = RoomMap.vec(points[w.start])
 		walkers.append({"who": w.who, "pos": at, "dir": Vector2.DOWN, "state": "pause", "path": PackedVector2Array(),
-			"t": rng.randf_range(1.0, 3.0), "snitch": 0.0, "cool": 0.0, "points": w.points})
+			"t": rng.randf_range(1.0, 3.0), "snitch": 0.0, "cool": 0.0, "points": w.points, "drop_in": -1.0})
 
 
 func _step_seated(dt: float) -> void:
@@ -1169,7 +1306,7 @@ func _slip_piece(s: Dictionary) -> void:
 	for item in food:
 		if item.spot == "" and item.has("from"):
 			floor_count += 1
-	if floor_count >= 2:
+	if floor_count >= FLOOR_GIFTS:
 		return
 	var under: Dictionary = {}
 	for h in map.hides:
@@ -1226,6 +1363,20 @@ func _snitch_step(h: Dictionary, sees: bool, dt: float) -> void:
 			_hint("real", _hint_time())
 
 
+## La visite échappe une bouchée : elle tombe à côté d'elle (pas plus de deux cadeaux de ce genre au plancher).
+func _walker_drop(w: Dictionary) -> void:
+	var floor_count := 0
+	for item in food:
+		if item.spot == "" and item.has("from"):
+			floor_count += 1
+	if floor_count >= FLOOR_GIFTS:
+		return
+	var p := map.resolve(w.pos + w.dir.rotated(PI * 0.5) * 0.28, 0.1)
+	var item := _add_item(Size.SMALL, "", p)
+	item.from = w.who
+	_emit("walker_drop", {"who": w.who, "item": item})
+
+
 ## La visite qui circule : elle va d'un endroit à l'autre, s'arrête pour jaser, et voit ce qui se passe autour.
 func _step_walkers(dt: float) -> void:
 	var points: Dictionary = map.data.get("waypoints", {})
@@ -1241,14 +1392,24 @@ func _step_walkers(dt: float) -> void:
 						here = name_
 				options.erase(here)
 				var next: String = options[rng.randi_range(0, options.size() - 1)]
-				w.path = nav.path(w.pos, RoomMap.vec(points[next]))
+				# À la fête de Maman, la visite fait le tour de la table (et du lit), comme Maman ; au party des Fêtes, elle
+				# garde ses trajets d'avant (sous la table, où elle ne passe d'ailleurs jamais).
+				var way := mom_nav if level.get("visite_contourne", false) == true else nav
+				w.path = way.path(w.pos, RoomMap.vec(points[next]))
 				w.state = "walk"
+				if level.has("walker_drops") and rng.randf() < float(level.walker_drops):
+					# Une assiette trop pleine : une bouchée va tomber en chemin.
+					w.drop_in = rng.randf_range(WALKER_DROP[0], WALKER_DROP[1])
 		else:
 			var step_ := _advance(w.pos, w.dir, w.path, WALKER_SPEED * dt)
 			w.pos = step_.pos
 			w.dir = step_.dir
 			w.path = step_.path
 			_nudge_dog(w.pos, HELPER_RADIUS)
+			if w.drop_in >= 0.0:
+				w.drop_in -= dt
+				if w.drop_in < 0.0:
+					_walker_drop(w)
 			if w.path.is_empty():
 				w.state = "pause"
 				w.t = rng.randf_range(WALKER_CHAT[0], WALKER_CHAT[1])

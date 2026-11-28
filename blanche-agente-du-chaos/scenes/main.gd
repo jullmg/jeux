@@ -9,6 +9,12 @@ const STEP := 1.0 / 60.0
 const LONG_HINT_BONUS := 0.25
 ## Le nom des répliques et des poses selon la sorte d'indice.
 const HINT_KEYS := {"real": "hint", "feint": "feint", "round": "round"}
+## L'entracte entre deux actes de la fête de Maman : la carte de l'acte reste à l'écran, les règles attendent.
+const ENTRACTE := 2.8
+## Les sons des moments de la fête.
+const MOMENT_SOUNDS := {"cadeau": "papier", "discours": "verres", "chanson": "bonne_fete", "telephone": "porte"}
+## Les enfants appellent d'une voix plus aiguë.
+const KIDS := ["charlotte", "alyzee", "felix", "rosalie"]
 const AMBIENT := {"couper": ["couteau", 0.34], "brasser": ["brasse", 1.1], "laver": ["eau", 1.15], "ilot": ["pas", 0.42],
 	"surprise": ["brasse", 0.55], "hockey": ["foule", 2.6], "but": ["foule", 1.6]}
 
@@ -55,6 +61,14 @@ var _argument: Array = []
 var _argument_line := -1
 ## Les conversations à table de la partie en cours.
 var _talk: TableTalk
+## Le temps qui reste à la carte de l'acte (les règles attendent pendant ce temps).
+var _entracte := 0.0
+## La scène qui se joue (le début d'un acte, un moment de la fête) : [{at, who, text, len}], et où on en est.
+var _script: Array = []
+var _script_time := 0.0
+var _script_last: PersonView
+## Le moment de la fête que la scène accompagne ("" pour une scène d'ouverture) : s'il est coupé, la scène s'arrête.
+var _script_moment := ""
 
 
 func _ready() -> void:
@@ -207,6 +221,9 @@ func start_level(id: int) -> void:
 	level_id = id
 	var level := Levels.load_level(id)
 	var piece := Levels.piece_of(level)
+	# Les grilles de toutes les pièces de la mission, prêtes avant de jouer (et partagées avec les règles).
+	for act in Levels.acts(level):
+		_use_piece(Levels.piece_of(act))
 	_use_piece(piece)
 	var seed_ := seed_override if seed_override >= 0 else _rng.randi()
 	sim = Sim.new(stage.map_for(piece), level, seed_, _nav, _mom_nav)
@@ -222,15 +239,124 @@ func start_level(id: int) -> void:
 	_need_release = true
 	_ticking_said = false
 	menus.close()
+	stage.prepare_cast(Levels.cast_of(level))
 	stage.start_level(sim)
 	hud.start(sim, stage)
 	_talk = TableTalk.new(sim, stage, hud, _rng)
+	_script.clear()
+	_entracte = 0.0
 	state = "jeu"
 	Sound.music("jeu")
 	if level.get("moment", "") == "noel":
 		Sound.play("clochettes", -4.0)
-	_say_later(Texts.pick(_lines("intro"), _rng))
+	if sim.acts.size() > 1:
+		_show_act_card()
+	else:
+		_say_later(Texts.pick(_lines("intro"), _rng))
 	_handle_events()
+
+
+## Une mission en actes : la carte de l'acte, puis sa scène d'ouverture.
+func _show_act_card() -> void:
+	var lv := sim.level
+	hud.act_card(Texts.ACT_CARD % [sim.act + 1, sim.acts.size()], str(lv.get("titre", "")), str(lv.get("carte", "")),
+		ENTRACTE)
+	_entracte = ENTRACTE
+	Sound.play("porte" if sim.act > 0 else "clochettes", -4.0)
+
+
+## La carte est partie : la scène d'ouverture de l'acte, ou le mot d'accueil de qui surveille.
+func _after_act_card() -> void:
+	hud.close_card()
+	if sim.level.has("debut"):
+		_play_scene(str(sim.level.debut), 6.0)
+		if sim.level.debut == "surprise":
+			Sound.play("surprise")
+			hud.confetti()
+	else:
+		hud.bubble(stage.mom, Texts.pick(_lines("intro"), _rng), 2.0)
+
+
+## Le temps d'un acte est écoulé : on passe à la pièce suivante (les règles y sont déjà).
+func _begin_act() -> void:
+	for p: PersonView in [stage.mom] + stage.people.values():
+		hud.hush(p)
+	_use_piece(Levels.piece_of(sim.level))
+	_forget_goal()
+	_need_release = true
+	_grab_tapped = false
+	_ticking_said = false
+	_script.clear()
+	_argument = []
+	stage.start_level(sim)
+	hud.start(sim, stage)
+	_talk = TableTalk.new(sim, stage, hud, _rng)
+	_show_act_card()
+
+
+## Qui dit une réplique d'une scène (null s'il n'est pas dans la pièce).
+func _speaker(who: String) -> PersonView:
+	if sim == null:
+		return null
+	if who == sim.watcher:
+		return stage.mom
+	return stage.people.get(who)
+
+
+## Joue une scène de la fête : une scène dont chacun est là, ses répliques réparties sur `seconds`.
+func _play_scene(key: String, seconds: float) -> void:
+	var options: Array = []
+	for scene: Array in Texts.SCENES.get(key, []):
+		if scene.all(func(line: Array) -> bool: return line[0] == "tous" or _speaker(line[0]) != null):
+			options.append(scene)
+	if options.is_empty():
+		return
+	var scene: Array = options[_rng.randi_range(0, options.size() - 1)]
+	var each := seconds / scene.size()
+	_script.clear()
+	for i in scene.size():
+		_script.append({"at": i * each, "who": scene[i][0], "text": scene[i][1], "len": each})
+	_script_time = 0.0
+	_script_last = null
+	_script_moment = sim.moment if sim.in_moment() else ""
+	# Ce qui se disait avant laisse la place à la scène.
+	hud.hush(stage.mom)
+
+
+## Une scène se joue en ce moment (les conversations attendent).
+func scripting() -> bool:
+	return not _script.is_empty()
+
+
+func _step_script(delta: float) -> void:
+	if _script.is_empty():
+		return
+	if _script_moment != "" and not sim.in_moment():
+		# Le moment est fini (ou coupé par un bruit) : ce qui restait à dire ne se dit pas.
+		_script.clear()
+		return
+	_script_time += delta
+	while not _script.is_empty() and _script[0].at <= _script_time:
+		var line: Dictionary = _script.pop_front()
+		var seconds: float = maxf(1.4, line.len * 1.05)
+		if line.who == "tous":
+			# Tout le monde le dit : quelques bulles, et la phrase en grand.
+			hud.toast(line.text, seconds)
+			var shown := 0
+			for p: PersonView in stage.people.values():
+				if p.visible and shown < 4 and _rng.randf() < 0.6:
+					hud.bubble(p, line.text, seconds, true)
+					shown += 1
+			continue
+		var who := _speaker(line.who)
+		if who == null:
+			continue
+		if _script_last and _script_last != who:
+			hud.hush(_script_last)
+		_script_last = who
+		hud.bubble(who, line.text, seconds)
+		var listener := stage.mom if who != stage.mom else null
+		stage.talk(who, listener, seconds)
 
 
 func _say_later(text: String) -> void:
@@ -380,8 +506,13 @@ func _physics_process(delta: float) -> void:
 		and sim.activity != "telephone" and not sim.mom_out)
 	if state != "jeu" or sim == null:
 		return
+	if _entracte > 0.0:
+		_entracte -= delta * speed
+		if _entracte <= 0.0:
+			_after_act_card()
+		return
 	for i in speed:
-		if sim.over:
+		if sim.over or _entracte > 0.0:
 			break
 		var c := _commands(STEP)
 		sim.step(STEP, c[0], c[1])
@@ -389,7 +520,9 @@ func _physics_process(delta: float) -> void:
 		_handle_events()
 	_sounds(delta * speed)
 	_argue()
-	_talk.step(delta * speed)
+	_step_script(delta * speed)
+	if not scripting():
+		_talk.step(delta * speed)
 	if sim.over:
 		if _result.is_empty():
 			_record()
@@ -419,6 +552,8 @@ func _handle_events() -> void:
 	for e: Dictionary in sim.drain_events():
 		if e.type == "caught":
 			_forget_goal()
+		if e.type == "act":
+			_begin_act()
 		stage.on_event(e)
 		hud.on_event(e)
 		_event_sound(e)
@@ -465,8 +600,8 @@ func _event_sound(e: Dictionary) -> void:
 		"treasure":
 			Sound.play("tresor")
 		"distract", "snitch_call":
-			# Une enfant (Charlotte, Alyzée) appelle d'une voix plus aiguë.
-			var kid: bool = e.get("who", "") in ["charlotte", "alyzee"] or (e.type == "distract" and sim.watcher == "charlotte")
+			# Une enfant (Charlotte, Alyzée, les cousins) appelle d'une voix plus aiguë.
+			var kid: bool = e.get("who", "") in KIDS or (e.type == "distract" and sim.watcher == "charlotte")
 			Sound.play("maman_appel", 0.0, 1.25 if kid else 1.0)
 		"snitch":
 			Sound.play("hon")
@@ -476,8 +611,11 @@ func _event_sound(e: Dictionary) -> void:
 			Sound.play("assiette")
 		"busted":
 			Sound.play("maman_appel")
-		"papa_drop":
+		"papa_drop", "walker_drop":
 			Sound.play("tombe", -4.0)
+		"moment":
+			if MOMENT_SOUNDS.has(e.activity):
+				Sound.play(MOMENT_SOUNDS[e.activity], -2.0)
 		"freed":
 			Sound.play("libre")
 			if _rng.randf() < 0.4:
@@ -491,12 +629,18 @@ func _event_sound(e: Dictionary) -> void:
 				Sound.play("disque", -3.0)
 
 
-## Les répliques de la personne qui surveille : Papa au hockey, Maman qui chuchote pendant le film, ou Maman.
+## Les répliques de la personne qui surveille : celles de la mission (la fête de Maman), Papa au hockey, Maman qui
+## chuchote pendant le film, ou Maman.
 func _lines(key: String) -> Array:
 	var cage := sim != null and sim.map.corner_kind == "cage"
+	var own: Dictionary = Texts.MOM
+	if sim != null and sim.level.has("repliques"):
+		own = Texts.WATCH_SETS[sim.level.repliques]
+		if cage and key in ["caught", "scold_after"]:
+			key = "caught_cage" if key == "caught" else "scold_cage"
+		return own[key] if own.has(key) else Texts.MOM[key]
 	if cage and key in ["caught", "scold_after"]:
 		return Texts.MOM["caught_cage" if key == "caught" else "scold_cage"]
-	var own: Dictionary = Texts.MOM
 	if sim != null and sim.watcher == "papa":
 		own = Texts.PAPA_WATCH
 	elif sim != null and sim.watcher == "charlotte":
@@ -549,7 +693,7 @@ func _event_words(e: Dictionary) -> void:
 		"served":
 			say.call(stage.mom, _lines("served"), 1.6)
 		"busted":
-			say.call(stage.mom, Texts.MOM.busted, 1.6)
+			say.call(stage.mom, Texts.BUSTED.get(e.get("who", ""), Texts.MOM.busted), 1.6)
 		"slip_start":
 			if _rng.randf() < 0.4:
 				say.call(stage.people.get(e.who), _other_lines(e.who, "slip"), 1.2)
@@ -557,7 +701,12 @@ func _event_words(e: Dictionary) -> void:
 			# La visite se met à jaser : une conversation avec elle part bientôt (scenes/table_talk.gd).
 			_talk.nudge(e.who)
 		"argue":
-			var pool: Array = Texts.CHICANE_CHARLOTTE if e.get("with", "papa") == "charlotte" else Texts.CHICANE
+			var with: String = e.get("with", "papa")
+			var pool: Array = Texts.CHICANE_CHARLOTTE if with == "charlotte" else Texts.CHICANE
+			if with == "charlotte" and sim.level.get("jasette", "") == "anniversaire":
+				pool = Texts.CHICANE_WITH.charlotte_fete
+			elif Texts.CHICANE_WITH.has(with):
+				pool = Texts.CHICANE_WITH[with]
 			_argument = pool[_rng.randi_range(0, pool.size() - 1)]
 			_argument_line = -1
 		"helper_in":
@@ -576,6 +725,11 @@ func _event_words(e: Dictionary) -> void:
 		"papa_drop":
 			if stage.people.has("papa"):
 				say.call(stage.people.papa, Texts.PAPA.drop, 1.4)
+		"walker_drop":
+			say.call(stage.people.get(e.who), _other_lines(e.who, "drop"), 1.4)
+		"moment":
+			# La scène dure le temps du moment (la fenêtre que les règles lui donnent).
+			_play_scene(e.activity, sim.mom_len * 0.92)
 		"meal_ready":
 			_say_done()
 
@@ -630,6 +784,6 @@ func _sounds(delta: float) -> void:
 		tense += 0.3
 		if not _ticking_said and not sim.over:
 			_ticking_said = true
-			hud.toast(Texts.TICKING)
+			hud.toast(str(sim.level.get("presque", Texts.TICKING)))
 			Sound.play("minuterie", -8.0)
 	Sound.set_tension(tense)

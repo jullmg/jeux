@@ -381,3 +381,111 @@ build("oncle", dict(
     eyes="#5b4a3a", lips="#b8786a", mouth_line="#7d463d", stubble="#b9b3aa", top="#4f6e54", top2="#435d47",
     trim="#435d47", pants="#b5a483", shoes="#3e3328", neck_r=0.055, hip_r=0.16, chest_r=0.175, shoulders=1.08,
     torso_x=1.02, arm_r=0.057, extras=[plaid]))
+
+
+# ---------------------------------------------------------------- les invités de la fête de Maman (inventés)
+
+def pearls(body, P, k, torso_w, M):
+    """Le collier de perles de grand-maman, sur un col de chemisier."""
+    pearl = M("perle", "#f4efe4", 0.25, 0.1)
+    for i in range(17):
+        a = -1.25 + 2.5 * i / 16
+        y = 1.335 - 0.035 * math.cos(a * 1.1)
+        x, z = math.sin(a) * 0.072, 0.06 + math.cos(a) * 0.045
+        body.ball(P(x, y, z), 0.0075 * k, pearl, weights={"chest": 1.0}, seg=8, rings=6)
+
+
+def tie(body, P, k, torso_w, M):
+    """Grand-papa sur son trente-six : un col de chemise blanc et une cravate bourgogne."""
+    white = M("col_blanc", "#f1eee6", 0.8)
+    knot = M("cravate", "#7a2232", 0.7)
+    for s in (1, -1):
+        body.tube([P(0.01 * s, 1.36, 0.075), P(0.058 * s, 1.335, 0.092)], [0.02 * k, 0.012 * k], white, seg=8,
+                  squash=(1.0, 0.45), weights={"chest": 1.0})
+    body.ball(P(0, 1.33, 0.1), (0.014 * k, 0.012 * k, 0.008 * k), knot, weights={"chest": 1.0}, seg=10, rings=6)
+    pts = [P(0, 1.32, 0.104), P(0, 1.25, 0.13), P(0, 1.16, 0.135), P(0, 1.09, 0.13)]
+    path, radii = C.curve(pts, [v * k for v in (0.011, 0.016, 0.02, 0.006)], 4)
+    body.tube(path, radii, knot, seg=10, squash=(1.0, 0.3), weights=torso_w)
+
+
+def polo(body, P, k, torso_w, M):
+    """Le polo de Réjean : un col rabattu et deux boutons."""
+    collar = M("col_polo", "#2c5a99", 0.85)
+    button = M("bouton_polo", "#f0f0ea", 0.4)
+    for s in (1, -1):
+        body.tube([P(0.012 * s, 1.36, 0.078), P(0.065 * s, 1.33, 0.092)], [0.022 * k, 0.012 * k], collar, seg=8,
+                  squash=(1.0, 0.45), weights={"chest": 1.0})
+    for y, z in ((1.3, 0.118), (1.255, 0.132)):
+        body.ball(P(0, y, z), 0.006 * k, button, weights={"chest": 1.0}, seg=8, rings=6)
+
+
+def scarf(body, P, k, torso_w, M):
+    """Le foulard léger de Sylvie, noué sur le côté."""
+    silk = M("foulard", "#f3c4d2", 0.6)
+    body.torus(P(0, 1.355, 0.004), 0.066 * k, 0.017 * k, silk, sides=10, squash=0.9, weights={"chest": 1.0})
+    body.tube([P(0.05, 1.34, 0.07), P(0.065, 1.27, 0.105), P(0.06, 1.2, 0.115)], [0.016 * k, 0.014 * k, 0.008 * k], silk,
+              seg=8, squash=(1.0, 0.4), weights=torso_w)
+
+
+def party_hat(color, head_k=1.2):
+    """Un chapeau de fête pointu, un peu de travers, et son pompon (les cousins)."""
+    def hat(body, P, k, torso_w, M):
+        paper = M("chapeau_fete", color, 0.7)
+        pom = M("pompon", "#fff3c4", 0.95)
+        top = 1.515 + 0.035 * head_k + 0.118 * head_k
+        base = Vector(P(0.012, top - 0.012, 0.0))
+        tip = Vector(P(0.03, top + 0.13 * head_k, -0.012))
+        body.tube([base, base.lerp(tip, 0.5), tip], [0.05 * k * head_k, 0.027 * k * head_k, 0.003 * k], paper, seg=16,
+                  weights={"head": 1.0})
+        body.ball(tip, 0.016 * k * head_k, pom, weights={"head": 1.0}, seg=10, rings=6)
+    return hat
+
+
+build("grand_maman", dict(
+    file="grand_maman", height=1.56, skin="#f0c9b4", hair="#f1eeea", hair2="#d9d4ce", hair_root="#b9b2aa",
+    brow="#a59d95", eyes="#5d6b7a", lips="#c4777c", top="#9a7fbf", top2="#8569ad", trim="#8569ad", pants="#57525e",
+    shoes="#6a5240", hip_r=0.168, chest_r=0.16, shoulders=0.95, extras=[cardigan, pearls]))
+
+build("grand_papa", dict(
+    file="grand_papa", height=1.72, skin="#e8b89c", hair="#e2ded8", hair2="#c4bfb8", hair_root="#a39d95", brow="#d0cbc4",
+    eyes="#4f6478", lips="#b98073", mouth_line="#80504a", top="#5f7896", top2="#526a86", trim="#526a86",
+    pants="#4e473b", shoes="#2f2a24", neck_r=0.054, hip_r=0.16, chest_r=0.168, shoulders=1.04, torso_x=1.0, extras=[tie]))
+
+build("ginette", dict(
+    file="ginette", height=1.6, skin="#f2c6a8", hair="#c0623a", hair2="#a24d2b", hair_root="#7a3920", brow="#8a4a2e",
+    eyes="#5a7a3e", lips="#d0596a", top="#e47a3c", top2="#cc6630", trim="#cc6630", pants="#303b58", shoes="#8a3a3a",
+    hip_r=0.17, chest_r=0.162, shoulders=0.97, extras=[pearls]))
+
+build("rejean", dict(
+    file="rejean", height=1.76, skin="#e4b293", hair="#8f8880", hair2="#6f6860", hair_root="#4f4a44", brow="#5e5850",
+    eyes="#6a5a44", lips="#b87a6a", mouth_line="#7d463d", stubble="#6f6860", top="#3f72b8", top2="#3563a3",
+    trim="#3563a3", pants="#8e8068", shoes="#3a3128", neck_r=0.056, hip_r=0.17, chest_r=0.178, shoulders=1.06,
+    torso_x=1.04, extras=[polo]))
+
+build("sylvie", dict(
+    file="sylvie", height=1.68, skin="#f6d4c0", hair="#ead09a", hair2="#d2b278", hair_root="#9b7a4a", brow="#a3814f",
+    eyes="#4b7aa0", lips="#d1707a", top="#2aa39a", top2="#22897f", trim="#22897f", pants="#22262f", shoes="#c9a07a",
+    hip_r=0.155, chest_r=0.152, shoulders=0.96, extras=[scarf]))
+
+build("marc", dict(
+    file="marc", height=1.83, skin="#d9a382", hair="#2c221c", hair2="#3a2c24", hair_root="#17110d", brow="#2a1f19",
+    eyes="#4c3424", lips="#b37462", mouth_line="#6e3e34", stubble="#3a2b22", denim=1.0, top="#c33f3c", top2="#a93331",
+    trim="#a93331", pants="#3b4c70", shoes="#e8e4da", neck_r=0.058, hip_r=0.155, chest_r=0.175, shoulders=1.12,
+    torso_x=0.98, arm_r=0.06))
+
+build("josee", dict(
+    file="josee", height=1.64, skin="#9a6446", hair="#2e1c16", hair2="#3e271e", hair_root="#1a0f0b", brow="#22140f",
+    eyes="#3a2216", lips="#9b4a4a", mouth_line="#6a2e2c", top="#e8b93a", top2="#d4a52c", trim="#d4a52c", pants="#3a3236",
+    shoes="#2a2426", hip_r=0.16, chest_r=0.155, shoulders=0.97, extras=[cardigan]))
+
+build("felix", dict(
+    file="felix", height=1.38, child=True, skin="#f0c2a2", hair="#8e5c2c", hair2="#714620", hair_root="#4c2f16",
+    brow="#6e4826", eyes="#4f6a35", lips="#cf7a6c", denim=1.0, top="#3f9455", top2="#357d48", trim="#f2f0e8",
+    pants="#3b4a6b", shoes="#3a6fc4", neck_r=0.043, hip_r=0.14, chest_r=0.15, shoulders=0.94, arm_r=0.056, leg_r=0.075,
+    extras=[party_hat("#3a8ee0")]))
+
+build("rosalie", dict(
+    file="rosalie", height=1.16, child=True, skin="#f6d2bc", hair="#dcae62", hair2="#c4934a", hair_root="#8f6630",
+    brow="#a8803e", eyes="#4a6f98", lips="#d98490", top="#ffb0c8", top2="#f496b4", trim="#f496b4", pants="#7061ad",
+    shoes="#f6eeee", neck_r=0.04, hip_r=0.134, chest_r=0.142, shoulders=0.88, arm_r=0.054, leg_r=0.07,
+    extras=[party_hat("#f2c230")]))

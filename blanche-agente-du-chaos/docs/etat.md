@@ -14,7 +14,7 @@ Point de reprise d'une session à l'autre. Julien a demandé de tout faire sans 
 | 4. Production | fait : les huit missions |
 | 5. Finition | fait : équilibrage, performance, accessibilité, icône |
 | 6. Assurance qualité | fait : revues corrigées, batterie complète réussie (`docs/revues.md`) |
-| 7. Livraison | version macOS 1.0.0-rc4 exportée et testée ; puis 1.1.0-rc1 avec les missions 9 à 15, puis 1.2.0-rc1 (soirée pyjama, corrections, passe d'amélioration) ; **acceptation de Julien à venir** |
+| 7. Livraison | version macOS 1.0.0-rc4 exportée et testée ; puis 1.1.0-rc1 avec les missions 9 à 15, puis 1.2.0-rc1 (soirée pyjama, corrections, passe d'amélioration), puis 1.3.0-rc1 (la fête de Maman) ; **acceptation de Julien à venir** |
 
 ## Salle à manger et salon (`PROMPT-PIECES.md`, commencé le 2026-11-25)
 
@@ -114,6 +114,41 @@ souper avec des invités**.
   (rondelles d'ananas, cerises, tranches en éventail).
 - Charlotte et Alyzée appellent d'une voix plus aiguë que Maman.
 - Changer de mission pendant que Blanche redescend d'une table plantait (corrigé, testé).
+
+## La fête de Maman (2026-11-28, demandée par Julien : « partout dans la maison, un gros party, une douzaine d'invités, des dialogues amusants, plein de choses qui se passent, vraiment complet »)
+
+- **Mission 17, la nouvelle finale**, en **cinq actes d'environ 40 à 60 s**, une pièce chacun, les points suivant
+  d'une pièce à l'autre (4 min 10 en tout) : la cuisine (Papa prépare la surprise et appelle les invités pendant que
+  Maman est partie marcher), le salon (« Surprise ! », l'apéro, Maman déballe deux cadeaux), la salle à manger (la
+  lasagne de Papa, son discours, grand-maman complice), la chambre de Charlotte (les enfants et leurs sacs de bonbons,
+  Charlotte surveille), puis les deux pièces réunies (la chanson et le gâteau, le grand trésor).
+- Compris ainsi : « partout dans la maison » = la fête se déplace de pièce en pièce, et Blanche la suit. **Blanche ne
+  choisit pas elle-même la pièce** (une maison où l'on se promène librement d'une pièce à l'autre demanderait une
+  caméra qui suit et de tout rééquilibrer) : à revoir si c'est ce que tu voulais.
+- **Douze invités**, tous inventés : ma tante, mon oncle et Alyzée (déjà là), grand-maman (cardigan lilas, collier de
+  perles, chignon blanc), grand-papa (cravate), les voisins Ginette (permanente rousse) et Réjean (polo, moustache),
+  Sylvie (l'amie de Maman) et son chum Marc, Josée (la collègue), les cousins Félix (9 ans) et Rosalie (6 ans) avec
+  leurs chapeaux de fête. Tous ne sont pas dans chaque pièce (les pièces sont petites) ; ils sont tous là pour le
+  gâteau.
+- Les **moments** (le téléphone, les cadeaux, le discours, la chanson) sont de longues fenêtres annoncées par leur
+  scène ; ce qui les suit passe par un indice. Grand-maman qui gâte la chienne fait chicaner Maman (« Maman ! Je t'ai
+  vue ! »).
+- Des invités restent **debout sans bouger** le long des murs (des figurants) : comme les gens immobiles ailleurs, ils
+  ne sont pas des obstacles.
+- À la fête de Maman, la visite qui circule fait le tour de la table (et du lit) comme Maman, au lieu de passer
+  dessous (`"visite_contourne"`) ; le party des Fêtes garde exactement ses trajets d'avant.
+- La mission se range dans l'onglet « Les grandes fêtes » (avec le party des Fêtes) ; elle s'ouvre quand le party
+  est réussi.
+- « Bonne fête » à la boîte à musique est l'air traditionnel (domaine public) ; on chante « ♪ Bonne fête, Maman ! ♪ »
+  (pas la chanson de Vigneault, qui n'est pas libre).
+
+### Questions pour Julien (fête de Maman)
+
+1. « Partout dans la maison » : la fête qui passe d'une pièce à l'autre te convient-elle, ou voulais-tu que Blanche
+   se promène librement dans toute la maison ?
+2. Les invités : en ajouter, en retirer, leur donner les noms de vraies personnes de la famille (sans leurs visages) ?
+3. Quel âge fête Maman ? (Je n'ai rien écrit sur son âge.)
+4. Les cinq actes sont-ils trop longs (4 min en tout) ?
 
 ## Choix faits en l'absence de Julien (à réviser)
 

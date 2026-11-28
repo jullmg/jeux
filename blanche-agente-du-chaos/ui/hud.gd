@@ -48,6 +48,12 @@ var _styles: Dictionary = {}
 var _dishes: Array[Texture2D] = []
 ## Le mot de la bannière du dernier « AU COIN ! » (« DANS TA CAGE ! » dans la salle à manger, parfois).
 var _banner_text := Texts.AU_COIN
+## La carte d'un acte de la fête de Maman : le temps qui reste, sa durée, et ce qu'elle dit [acte, titre, texte].
+var _card_left := 0.0
+var _card_total := 1.0
+var _card_lines: Array = ["", "", ""]
+var _card_layer: Control
+var _card_style: StyleBoxFlat
 
 
 func _ready() -> void:
@@ -112,6 +118,7 @@ func _ready() -> void:
 	foot.add_child(_tutorial)
 	var banner := _layer(_draw_banner)
 	banner.name = "banniere"
+	_card_layer = _layer(_draw_act_card)
 	clear()
 
 
@@ -171,6 +178,51 @@ func clear() -> void:
 	_tutorial_key = ""
 	if _tutorial:
 		_tutorial.visible = false
+	_card_left = 0.0
+
+
+## La carte d'un acte : elle cache d'abord le changement de pièce, puis s'éclaircit sur la pièce suivante.
+func act_card(act: String, title: String, text: String, seconds: float) -> void:
+	_card_lines = [act, title, text]
+	_card_total = seconds
+	_card_left = seconds
+
+
+## La carte s'en va (l'entracte est fini).
+func close_card() -> void:
+	_card_left = minf(_card_left, 0.35)
+
+
+## Une pluie de confettis (la surprise).
+func confetti() -> void:
+	if not reduced_motion:
+		add_child(Confetti.new(120))
+
+
+func _draw_act_card(on: Control) -> void:
+	if _card_left <= 0.0:
+		return
+	var age := _card_total - _card_left
+	# Opaque au début (on change de pièce dessous), puis on devine la pièce ; elle s'efface à la fin.
+	var veil := lerpf(0.94, 0.5, clampf((age - 0.35) / 0.5, 0.0, 1.0)) * clampf(_card_left / 0.35, 0.0, 1.0)
+	on.draw_rect(Rect2(Vector2.ZERO, on.size), Color(UiStyle.INK, veil))
+	var a := clampf(_card_left / 0.35, 0.0, 1.0) * clampf(age / 0.2, 0.0, 1.0)
+	var rise := 0.0 if reduced_motion else (1.0 - clampf(age / 0.35, 0.0, 1.0)) * 40.0
+	var box := Rect2(on.size.x / 2.0 - 520, on.size.y / 2.0 - 170 + rise, 1040, 340)
+	# Une seule boîte, dont on change la transparence (les boîtes de _style() sont gardées par couleur).
+	if _card_style == null:
+		_card_style = _style(UiStyle.CREAM, 34, UiStyle.PINK, 5).duplicate()
+	_card_style.bg_color = Color(UiStyle.CREAM, 0.97 * a)
+	_card_style.border_color = Color(UiStyle.PINK, a)
+	on.draw_style_box(_card_style, box)
+	_text(on, box.position + Vector2(0, 66), _card_lines[0], 34, Color(UiStyle.PINK_DARK, a), HORIZONTAL_ALIGNMENT_CENTER,
+		box.size.x)
+	_text(on, box.position + Vector2(0, 150), _card_lines[1], 70, Color(UiStyle.INK, a), HORIZONTAL_ALIGNMENT_CENTER,
+		box.size.x)
+	on.draw_multiline_string(_font, box.position + Vector2(60, 218), _card_lines[2], HORIZONTAL_ALIGNMENT_CENTER,
+		box.size.x - 120, 32, 3, Color(UiStyle.INK_SOFT, a))
+	for i in 3:
+		Icons.paw(on, box.position + Vector2(box.size.x / 2.0 + (i - 1) * 60, box.size.y - 28), 14, Color(UiStyle.PINK, a))
 
 
 func toast(text: String, seconds := 2.2) -> void:
@@ -258,6 +310,8 @@ func on_event(e: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if sim == null:
 		return
+	_card_left -= delta
+	_card_layer.queue_redraw()
 	_time += delta
 	_shown_score = move_toward(_shown_score, sim.score, maxf(60.0, absf(sim.score - _shown_score) * 6.0) * delta)
 	_score_pop = maxf(0.0, _score_pop - delta * 3.0)

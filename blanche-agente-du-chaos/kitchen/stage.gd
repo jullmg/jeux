@@ -15,6 +15,9 @@ const RING_COLORS := [Color(1, 1, 1, 0.85), Color(0.2, 0.75, 1.0, 0.95), Color(1
 
 ## Pendant une chicane, les deux se tournent un peu vers nous pour qu'on voie leur visage.
 const TOWARD_CAMERA := 0.75
+## Les moments de la fête de Maman : ce que fait qui surveille, et ce que font les autres (assis, debout, en jasant).
+const MOMENT_WATCHER := {"discours": "emue", "chanson": "emue"}
+const MOMENT_GUESTS := {"cadeau": "applaudir", "discours": "toast", "chanson": "chanter"}
 
 ## Le plan de la pièce montrée.
 var map: RoomMap
@@ -74,6 +77,10 @@ const OUTFITS := {"charlotte": "charlotte_pyjama"}
 var _talker: PersonView
 var _talk_to: PersonView
 var _talk_left := 0.0
+## Les personnes debout qui ne bougent pas (`"figurants"` d'un niveau) : {who, pos, face, pose}.
+var _figurants: Array[Dictionary] = []
+## Qui fait le discours (le moment en cours, s'il en nomme un).
+var _moment_who := ""
 ## Dans le noir : jusqu'où voit la personne qui surveille (un cercle au plancher, de la taille des règles).
 var _sight: MeshInstance3D
 var _dark := false
@@ -173,6 +180,12 @@ func _person(who: String, model := "") -> PersonView:
 		p.visible = false
 		_persons[key] = p
 	return _persons[key]
+
+
+## Tous ceux d'une mission, fabriqués à son chargement (les invités de la fête de Maman ne le sont qu'à ce moment-là).
+func prepare_cast(cast: Array[String]) -> void:
+	for who: String in cast:
+		_person(who)
 
 
 ## Le plan d'une pièce (et sa pièce en 3D, préparée une fois).
@@ -699,6 +712,14 @@ func start_level(sim_: Sim) -> void:
 		cast.append(s.who)
 	for w in sim.walkers:
 		cast.append(w.who)
+	_figurants.clear()
+	_moment_who = ""
+	for f: Dictionary in sim.level.get("figurants", []):
+		cast.append(f.who)
+		var at := map.point(f.at)
+		# Tourné vers le milieu de la pièce (vers la fête).
+		var face := (map.room.get_center() - at).normalized()
+		_figurants.append({"who": f.who, "pos": at, "face": face, "pose": str(f.get("pose", "chat"))})
 	for who: String in cast:
 		if who != sim.watcher:
 			people[who] = _person(who, str(outfits.get(who, "")))
@@ -716,6 +737,7 @@ func _clear_level() -> void:
 	_talker = null
 	_talk_to = null
 	_talk_left = 0.0
+	_figurants.clear()
 	if dog:
 		dog.drop_held()
 		dog.chewing = false
@@ -761,6 +783,8 @@ func on_event(e: Dictionary) -> void:
 		"corner_arrive":
 			if randf() < 0.6:
 				_laugh = 1.6
+		"moment":
+			_moment_who = str(e.get("who", ""))
 		"noise":
 			if e.what in ["tabouret", "chaise"]:
 				_wobble = 1.0
@@ -997,6 +1021,8 @@ func _show_mom(delta: float) -> void:
 			mom.head_yaw = clampf(relative, -28.0, 28.0)
 		Sim.Mom.WALK, Sim.Mom.ROUND:
 			mom.pose = "carry_plate" if sim.serving() else "walk"
+	if sim.in_moment() and MOMENT_WATCHER.has(sim.moment):
+		mom.pose = MOMENT_WATCHER[sim.moment]
 	# Elle ne peut pas s'empêcher de rire une fois Blanche rendue au coin.
 	if _laugh > 0.0 and (sim.mom_state == Sim.Mom.BUSY or sim.mom_state == Sim.Mom.TURN_BACK):
 		mom.pose = "laugh"
@@ -1077,9 +1103,57 @@ func _show_people(delta: float) -> void:
 			dir = sim.dog_pos - w.pos
 		p.rotation.y = _turn(p.rotation.y, atan2(dir.x, dir.y), delta, 10.0)
 		p.pose = "snitch" if w.snitch > 0.0 else ("walk" if w.state == "walk" else "chat")
+	for f in _figurants:
+		var p: PersonView = people.get(f.who)
+		if p == null:
+			continue
+		present[f.who] = true
+		if not p.visible:
+			p.position = Vector3(f.pos.x, 0, f.pos.y)
+			p.rotation.y = atan2(f.face.x, f.face.y)
+		p.visible = true
+		p.speed = 0.0
+		p.pose = f.pose
+		var near: bool = sim.dog_pos.distance_to(f.pos) < 1.1
+		var focus := _talk_focus(p)
+		var look_at: Vector2 = sim.dog_pos if near else (Vector2(focus.position.x, focus.position.z) if focus \
+			else (sim.mom_pos if not sim.mom_out else f.pos + f.face))
+		var wanted: float = atan2(f.face.x, f.face.y)
+		p.rotation.y = _turn(p.rotation.y, wanted, delta, 6.0)
+		p.head_yaw = clampf(_aim(f.pos, look_at, p.rotation.y), -40.0, 40.0)
+	_moment_poses()
 	for who: String in people:
 		if not present.has(who):
 			people[who].visible = false
+
+
+## Pendant un moment de la fête, tout le monde qui n'a rien d'autre à faire regarde Maman et y participe : on applaudit
+## le cadeau (après l'avoir regardé déballer), on lève son verre au discours, on chante. Qui guette, qui se dresse vers
+## Blanche ou qui marche continue : ce qu'on voit à l'écran dit toujours la vérité.
+func _moment_poses() -> void:
+	if not sim.in_moment() or not MOMENT_GUESTS.has(sim.moment):
+		return
+	var shown := sim.mom_len - sim.mom_left
+	var pose: String = MOMENT_GUESTS[sim.moment]
+	if sim.moment == "cadeau" and shown < sim.mom_len * 0.55:
+		pose = "chat"
+	var eye := Vector2(mom.position.x, mom.position.z)
+	var free: Array[PersonView] = []
+	for s in sim.seated:
+		if s.snitch <= 0.0 and s.state != "regarde" and s.state != "slip" and s.state != "argue":
+			free.append(people.get(s.who))
+	for w in sim.walkers:
+		if w.state == "pause" and w.snitch <= 0.0:
+			free.append(people.get(w.who))
+	for f in _figurants:
+		free.append(people.get(f.who))
+	for p: PersonView in free:
+		if p == null or not p.visible:
+			continue
+		p.pose = "discours" if p.who == _moment_who else pose
+		var at := Vector2(p.position.x, p.position.z)
+		if p.who != _moment_who and at.distance_to(eye) > 0.05:
+			p.head_yaw = clampf(_aim(at, eye, p.rotation.y), -40.0, 40.0)
 
 
 ## La chaise bousculée vacille ; celle qui vacillait reprend sa place.

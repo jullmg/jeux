@@ -96,6 +96,22 @@
       "assis": true,
       "hanches": [0.75, 1.12],
       "siege": 0.52
+    },
+    "fete_divan": {
+      "pos": [0.75, 1.68],
+      "face": [0, 1],
+      "activity": "jaser",
+      "regard": "devant",
+      "assis": true,
+      "hanches": [0.75, 1.12],
+      "siege": 0.52
+    },
+    "fete_cuisine": {
+      "pos": [-2.4, 0.75],
+      "face": [1, 0],
+      "activity": "cuisine",
+      "regard": "devant",
+      "dehors": true
     }
   },
   "seats": {
@@ -148,5 +164,15 @@
   "tele": {
     "pos": [-0.85, 1.5, 3.45],
     "portee": 3.9
+  },
+  "waypoints": {
+    "entree": [-1.2, 0.75],
+    "salon_ouest": [-1.25, 1.95],
+    "salon_est": [1.0, 1.95],
+    "fenetre": [-0.05, 3.2]
+  },
+  "debout": {
+    "fig_entree": [-1.45, 1.4],
+    "fig_fenetre_ouest": [-1.32, 3.18]
   }
 }

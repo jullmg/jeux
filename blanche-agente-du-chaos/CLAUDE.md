@@ -4,7 +4,7 @@ Jeu 3D Godot 4.7 (Forward+ sur Mac, 1920×1080) : la chienne Blanche vole de la 
 Texte en français du Québec. Cahier des charges : `PROMPT.md` ; avancement et décisions : `docs/etat.md` ; revues :
 `docs/revues.md` ; refonte graphique : `PROMPT-GRAPHIQUES.md` ; salle à manger et salon (missions 9 à 15) :
 `PROMPT-PIECES.md`, photos dans `reference/photos-8/` ; la chambre de Charlotte d'après les photos du jeu Charlotte
-(`../Charlotte/reference/maison_charlotte/interieur/`) et `reference/20261126_200025.jpg`. Version 1.2.0-rc1 : Mac
+(`../Charlotte/reference/maison_charlotte/interieur/`) et `reference/20261126_200025.jpg`. Version 1.3.0-rc1 : Mac
 d'abord, iPad et Android ensuite.
 
 ## Vérifier
@@ -33,7 +33,7 @@ d'abord, iPad et Android ensuite.
   `"dehors"` (Maman à la cuisine : son retour est un indice « retour », puis elle apparaît dans `mom_door`) ou regarder
   `"devant"`. Sans modèle 3D, la pièce est montrée en gris (`kitchen/maquette.gd`). `chambre` : la soirée pyjama.
 - `levels/niveau_N.json` : les missions. Chaque niveau dit sa pièce (`"piece"`, la cuisine par défaut), qui surveille
-  (`"watcher"`, Maman ou Papa), ses personnes assises (`"seated"` : `complice`, `temoin`, `decor`), sa visite qui
+  (`"watcher"`, Maman, Papa ou Charlotte), ses personnes assises (`"seated"` : `complice`, `temoin`, `decor`), sa visite qui
   circule (`"walkers"`), le noir (`"dark"`). Étoiles recalculées par `tools/calibrate.py --write-stars`.
 - **Les missions 1 à 8 doivent jouer exactement comme avant** : `tests/regression.gd` rejoue 144 parties de robots et
   les compare à `tests/regression_cuisine.json` (dans `tools/test.sh`). Une nouvelle règle ne touche pas au hasard de
@@ -64,7 +64,26 @@ d'abord, iPad et Android ensuite.
   Maman (indices, regards, coin, allers-retours à la cuisine) et ses propres répliques (`Texts.CHARLOTTE_WATCH`).
   Alyzée (`alyzee.glb`, coton ouaté à oursons) est une visite « témoin » assise dans le nid. Assis par terre
   (`siege` < `PersonView.FLOOR_SEAT`), les jambes vont devant. Le dessous du lit est une cachette « dessous ». Le party
-  des Fêtes reste la finale (16) ; les sauvegardes d'avant y font suivre son record (`SaveData` version 2).
+  des Fêtes est la 16 (les sauvegardes d'avant y font suivre son record, `SaveData` version 2) ; la finale est la
+  fête de Maman (17).
+- **La fête de Maman (mission 17, la finale), partout dans la maison** : une mission en **actes** (`"actes"` du
+  niveau : chaque acte reprend les clés de la mission et remplace les siennes, `Levels.acts`). `Sim` passe à l'acte
+  suivant quand son temps est écoulé (`_next_act` : autre pièce et ses grilles, `Sim.grids_for` / `share_grids`,
+  Blanche à son coin, la nourriture et les gens de l'acte ; le pointage, le combo et les prises continuent, la méfiance
+  baisse de moitié, ce qu'elle avait dans la gueule est avalé) ; `over` seulement après le dernier. `main.gd` montre la
+  carte de l'acte (`Hud.act_card`, `ENTRACTE` : les règles attendent) puis sa scène d'ouverture (`"debut"`). Le
+  robot réapprend la pièce (`Bot._learn_room`). Un acte peut avoir ses **moments** (`"moments"` : [{at, activity,
+  who}]) : dès que qui surveille est occupée dans la pièce, une longue fenêtre (`cadeau`, `discours`, `chanson`,
+  `telephone`) que suit un indice comme toujours ; rien ne l'interrompt (sauf un bruit) ; `Sim.in_moment()`. Leurs
+  scènes sont dans `Texts.SCENES` (« tous » : tout le monde le dit), jouées par `main._play_scene` ; pendant ce temps
+  la visite applaudit, lève son verre ou chante (`Stage._moment_poses`) et les conversations se taisent. Ses répliques
+  propres (`"repliques"` → `Texts.WATCH_SETS`), son sujet de jasette (`"jasette"` : « anniversaire »), la visite qui
+  échappe des bouchées (`"walker_drops"`), grand-maman complice (`Texts.BUSTED`, `Texts.CHICANE_WITH`), des
+  **figurants** debout qui ne bougent pas (`"figurants"`, places `"debout"` des plans : pas des obstacles, ils jasent).
+  Les invités inventés (`Levels.GUESTS`, `people.py`) ne sont fabriqués qu'au chargement de la mission
+  (`Stage.prepare_cast`). L'onglet des missions d'une mission en plusieurs pièces : `"onglet"` (`Levels.tab_of`). À la
+  fête, la visite qui circule fait le tour des tables et du lit (`"visite_contourne"`, `mom_nav`). Captures : `tools/shots.sh dossier 1600x900
+  --seulement=fete`.
 - `kitchen/stage.gd` : la scène 3D qui montre une `Sim` ; `kitchen/ambiance.gd` : lumières, rendu et moments du jour
   (`"moment"` de chaque niveau) ; `kitchen/effects.gd` : les particules. `characters/` : `rig.gd` (poses par code, rotations dans les
   axes du modèle), `dog_view.gd`, `person_view.gd`. `ui/` : `hud.gd`, `menus.gd`, `ui_style.gd`, `icons.gd`,
@@ -82,6 +101,8 @@ d'abord, iPad et Android ensuite.
 - La méfiance (`Sim.suspicion`, constantes `WARY_*`) doit **se voir monter** dans toutes les missions (testé).
 - La chicane (`activity == "chicane"`) : Maman ne surveille pas ; ce qui suit repasse toujours par un indice. Quelqu'un
   d'immobile n'est pas un obstacle (`Sim.people_circles`), sinon Blanche peut rester coincée.
+- Fête de Maman : un **moment** ne commence jamais pendant un indice, un regard ou une sortie, et ce qui le suit passe
+  par un indice ; chaque acte a son indice minimal (le plus court de tous est celui de la mission, la finale).
 - Salle à manger et salon : le **retour de la cuisine** s'annonce toujours (indice « retour » d'au moins `hint_min`,
   puis elle apparaît dans la porte) ; **dans le noir**, les pattes en l'air sont toujours vues, et la lumière de la télé
   ne monte jamais pendant un regard ; **assis, on n'est pas un obstacle** ; la chicane avec Charlotte (`_bust`) remplace

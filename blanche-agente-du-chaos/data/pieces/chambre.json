@@ -129,5 +129,10 @@
   "mom_door": [1.3, -0.55],
   "cache": [
     "CoupeSud"
-  ]
+  ],
+  "waypoints": {
+    "porte": [1.0, -0.6],
+    "nord": [-0.15, -1.3],
+    "bureau_nord": [0.78, 0.12]
+  }
 }

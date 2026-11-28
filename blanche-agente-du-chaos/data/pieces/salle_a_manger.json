@@ -184,5 +184,13 @@
   "tele": {
     "pos": [-0.85, 1.5, 3.45],
     "portee": 3.9
+  },
+  "waypoints": {
+    "lampe": [1.0, -0.6],
+    "buffet_coin": [1.25, -2.75]
+  },
+  "debout": {
+    "fig_coin_est": [1.35, -3.3],
+    "fig_ouest": [-1.45, -1.35]
   }
 }

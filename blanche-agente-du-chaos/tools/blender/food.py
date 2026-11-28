@@ -1218,13 +1218,144 @@ missing = needed - {o.name for o in made}
 if missing:
     raise SystemExit(f"modèles de nourriture manquants : {sorted(missing)}")
 
+# ---------------------------------------------------------------- la fête de Maman (à la fin : le hasard d'avant ne
+# change pas, et ces morceaux ont le leur)
+
+frng = random.Random(1717)
+salmon = tasty("saumon", "#f0876a", [("#f9b39c", 0.56, 0.9), ("#d9644a", 0.55, 0.6)], (), 0.3)
+shrimp_c = tasty("crevette", "#f2906c", [("#ffd2bd", 0.57, 0.9), ("#e46a48", 0.55, 0.7)], (), 0.32)
+cocktail = m("sauce_cocktail", "#c63a2a", 0.12)
+bocconcini = m("bocconcini", "#f8f4ea", 0.3)
+raspberry = tasty("framboise", "#c4233e", [("#e2506a", 0.57, 0.8), ("#8c1229", 0.55, 0.7)], (), 0.3, relief=2.0)
+choco_cake = tasty("gateau_chocolat", "#4a2616", [("#2f160b", 0.55, 0.8), ("#6a3a22", 0.6, 0.7)], [("#7a4a2c", 0.02)],
+                   0.6, relief=1.8)
+ganache = m("ganache", "#3a1d10", 0.15)
+silver = m("plateau_argent", "#d8dce2", 0.12, metal=0.85)
+skewer = m("pique", "#d9b07a", 0.6)
+candles_c = [m(f"chandelle_fete{i}", c, 0.4) for i, c in enumerate(("#f58fb0", "#7fc3e8", "#f5d33c", "#8fd18a"))]
+
+
+def shrimp(o, x, z, turn, size=1.0, y=0.0):
+    """Une crevette en virgule, son dos rayé, sa queue en éventail."""
+    rot = Matrix.Rotation(turn, 3, "Y")
+    pts, radii = [], []
+    for i in range(9):
+        a = math.radians(-30 + 250 * i / 8)
+        pts.append(Vector((x, y + 0.012 * size, z)) + rot @ Vector((math.cos(a) * 0.028 * size, 0.0, math.sin(a) * 0.028 * size)))
+        radii.append(0.013 * size * (1.0 - 0.6 * i / 8))
+    path, rr = C.curve(pts, radii, 4)
+    o.tube(path, rr, shrimp_c, seg=12, squash=(1.0, 0.75))
+    tail = pts[-1]
+    for s in (-1, 1):
+        o.ball(tail + rot @ Vector((0.006 * s * size, 0.0, -0.006 * size)), (0.009 * size, 0.003 * size, 0.006 * size),
+               cocktail, seg=8, rings=5)
+
+
+@food("canape")
+def _(o):
+    """Deux canapés : un craquelin rond, du fromage à la crème, une rosette de saumon fumé et un brin d'aneth."""
+    for x in (-0.042, 0.042):
+        disc(o, 0.0, 0.036, 0.011, golden, x, 0.0, 0.004)
+        disc(o, 0.011, 0.03, 0.008, frosting_w, x, 0.0, 0.004)
+        o.torus((x, 0.022, 0.0), 0.014, 0.008, salmon, seg=16, sides=8)
+        o.ball((x, 0.026, 0.0), 0.008, salmon, seg=8, rings=6)
+        for k in range(3):
+            o.box(-0.0015, 0, -0.008, 0.0015, 0.002, 0.008, herb,
+                  matrix=Matrix.Translation((x + 0.01, 0.032, 0.004)) @ Matrix.Rotation(k * 0.6, 4, "Y"))
+
+
+@food("brochette")
+def _(o):
+    """Une brochette tomate cerise, bocconcini et basilic, sur une petite assiette."""
+    dish(o, 0.11)
+    o.tube([(-0.11, 0.035, 0.0), (0.11, 0.035, 0.0)], 0.0028, skewer, seg=6)
+    for i, x in enumerate((-0.075, -0.045, -0.015, 0.015, 0.045, 0.075)):
+        if i % 2 == 0:
+            o.ball((x, 0.035, 0.0), 0.017, tomato, seg=14, rings=10)
+        else:
+            o.ball((x, 0.035, 0.0), 0.016, bocconcini, seg=14, rings=10)
+            o.box(-0.004, -0.012, -0.002, 0.004, 0.012, 0.002, herb,
+                  matrix=Matrix.Translation((x + 0.016, 0.04, 0.0)) @ Matrix.Rotation(0.3, 4, "X"))
+
+
+@food("crevette")
+def _(o):
+    shrimp(o, 0.0, 0.0, 0.4, 1.25)
+
+
+@food("plateau_crevettes")
+def _(o):
+    """Le plateau de crevettes de Papa : une couronne de crevettes autour de la sauce cocktail, des quartiers de citron."""
+    o.cyl((0, 0.0, 0), 0.17, 0.014, silver, seg=48, bevel=0.004)
+    o.cyl((0, 0.014, 0), 0.05, 0.03, plate, seg=32)
+    o.cyl((0, 0.03, 0), 0.044, 0.012, cocktail, seg=32)
+    for i in range(12):
+        a = math.tau * i / 12
+        shrimp(o, math.cos(a) * 0.115, math.sin(a) * 0.115, -a + math.pi * 0.5, 1.05, 0.014)
+    for a in (0.6, 2.7, 4.8):
+        o.ball((math.cos(a) * 0.065, 0.024, math.sin(a) * 0.065), (0.022, 0.012, 0.012), lemon, seg=10, rings=6)
+    for i in range(6):
+        a = frng.uniform(0, math.tau)
+        o.ball((math.cos(a) * 0.15, 0.018, math.sin(a) * 0.15), 0.006, herb, seg=6, rings=4)
+
+
+def cake_layers(o, x, z, r, y):
+    """Le gâteau au chocolat de Maman : trois étages, de la crème entre, la ganache qui coule sur le bord."""
+    for k, (h, mat) in enumerate(((0.032, choco_cake), (0.008, frosting_w), (0.032, choco_cake), (0.008, frosting_w),
+                                  (0.03, choco_cake))):
+        disc(o, y, r - (0.002 if mat is frosting_w else 0.0), h, mat, x, z)
+        y += h
+    disc(o, y, r + 0.002, 0.008, ganache, x, z, 0.003)
+    for i in range(16):
+        a = math.tau * i / 16 + frng.uniform(-0.08, 0.08)
+        drip = frng.uniform(0.015, 0.04)
+        o.tube([(x + math.cos(a) * (r + 0.002), y + 0.004, z + math.sin(a) * (r + 0.002)),
+                (x + math.cos(a) * (r + 0.003), y - drip, z + math.sin(a) * (r + 0.003))],
+               [0.008, 0.006], ganache, seg=8)
+    return y + 0.008
+
+
+@food("gateau_maman")
+def _(o):
+    """LE gâteau de fête de Maman, sur son présentoir : chocolat et crème, des framboises en couronne, des chandelles."""
+    o.cyl((0, 0.0, 0), 0.06, 0.008, plate, seg=32)
+    o.cyl((0, 0.008, 0), 0.016, 0.04, plate, seg=16)
+    o.cyl((0, 0.048, 0), 0.165, 0.01, plate, seg=48, bevel=0.003)
+    top = cake_layers(o, 0.0, 0.0, 0.14, 0.058)
+    for i in range(14):
+        a = math.tau * i / 14
+        o.ball((math.cos(a) * 0.115, top + 0.01, math.sin(a) * 0.115), 0.012, raspberry, seg=10, rings=8)
+        o.ball((math.cos(a + 0.22) * 0.115, top + 0.006, math.sin(a + 0.22) * 0.115), (0.011, 0.006, 0.011),
+               frosting_w, seg=8, rings=6)
+    for i in range(6):
+        a = math.tau * i / 6 + 0.3
+        cx, cz = math.cos(a) * 0.06, math.sin(a) * 0.06
+        o.cyl((cx, top, cz), 0.0055, 0.065, candles_c[i % 4], seg=10)
+        o.ball((cx, top + 0.078, cz), (0.008, 0.015, 0.008), flame, seg=8, rings=6)
+
+
+@food("part_gateau_maman")
+def _(o):
+    """Une pointe du gâteau de Maman : on voit ses étages, une framboise dessus."""
+    dish(o, 0.13)
+    y = 0.012
+    off = (0.0, 0.0)
+    for h, mat in ((0.03, choco_cake), (0.008, frosting_w), (0.03, choco_cake), (0.008, frosting_w), (0.028, choco_cake)):
+        off = wedge(o, 1.1, 2.0, 0.16, y, h, mat)
+        y += h
+    wedge(o, 1.1, 2.0, 0.162, y, 0.008, ganache)
+    o.ball((off[0] + math.cos(1.55) * 0.11, y + 0.018, off[1] + math.sin(1.55) * 0.11), 0.014, raspberry, seg=10, rings=8)
+    o.ball((off[0] + math.cos(1.55) * 0.07, y + 0.012, off[1] + math.sin(1.55) * 0.07), (0.012, 0.007, 0.012), frosting_w,
+           seg=8, rings=6)
+
+
 objects = [o.build() for o in made]
 C.export("nourriture")
 
 # les images des plats, pour les cartes de mission (fond transparent)
 PLATS = {1: "pile_crepes", 2: "sandwich", 3: "bol_soupe", 4: "plaque_biscuits", 5: "pizza", 6: "grosse_boulette",
          7: "plateau_fromages", 8: "dinde", 9: "assiette_brunch", 10: "pate_chinois", 11: "part_gateau", 12: "lasagne",
-         13: "nachos", 14: "bol_popcorn", 15: "sac_bonbons", 16: "jambon_erable"}
+         13: "nachos", 14: "bol_popcorn", 15: "sac_bonbons", 16: "jambon_erable", 17: "gateau_maman"}
 by_name = {o.name: o for o in objects}
 for level, name in PLATS.items():
     for o in objects:

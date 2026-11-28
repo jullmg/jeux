@@ -642,8 +642,9 @@ func test_toute_surveillance_suit_un_indice() -> void:
 						var from_turn := previous == Sim.Mom.TURN and now == Sim.Mom.LOOK
 						var from_round := previous == Sim.Mom.HINT and now == Sim.Mom.ROUND and kind == "round"
 						check(from_turn or from_round, "niveau %d : surveillance sans indice (%d → %d)" % [id, previous, now])
-						check(hint_len >= float(level.hint_min) - DT * 1.5,
-							"niveau %d : indice de %.3f s sous %.2f" % [id, hint_len, level.hint_min])
+						# Dans une mission en actes, l'indice minimal est celui de l'acte en cours.
+						check(hint_len >= float(sim.level.hint_min) - DT * 1.5,
+							"niveau %d : indice de %.3f s sous %.2f" % [id, hint_len, sim.level.hint_min])
 					if now == Sim.Mom.TURN:
 						check(kind == "real" or kind == "retour", "niveau %d : demi-tour après une feinte" % id)
 				previous = now
@@ -1094,7 +1095,7 @@ func test_niveau_mal_ecrit() -> void:
 	level.walkers = [{"who": "tante", "start": "entree", "points": ["entree"]}]
 	level.surprise = {"activity": "but "}
 	level.dark = {"near": 2.0}
-	level.seated = [{"who": "ginette", "seat": "sud_est", "role": "complice"}]
+	level.seated = [{"who": "inconnue", "seat": "sud_est", "role": "complice"}]
 	var problems := Levels.validate(level, m)
 	check(problems.size() >= 4, "problèmes trouvés : %s" % ", ".join(problems))
 	var twice := Levels.load_level(10)
@@ -1155,15 +1156,17 @@ func test_conversations_a_table() -> void:
 	# Quelqu'un d'absent : la conversation ne part pas, sans erreur.
 	check(not talk._fits({"sur": [], "lines": [["papa", "Allo"], ["charlotte", "Allo"]]}, {"papa": Vector2.ZERO}),
 		"personne absente")
-	var people := ["papa", "maman", "charlotte", "tante", "oncle", "alyzee"]
+	var people: Array = Levels.PEOPLE + Levels.GUESTS
 	for t: Dictionary in Texts.TABLE_TALK:
 		var guests := 0
 		for line: Array in t.lines:
 			check(people.has(line[0]), "personne inconnue : " + str(line[0]))
 			check(str(line[1]).length() <= 56, "réplique trop longue : " + str(line[1]))
-			if line[0] in ["tante", "oncle", "alyzee"]:
+			if line[0] in ["tante", "oncle", "alyzee"] or Levels.GUESTS.has(line[0]):
 				guests += 1
-		check(guests == 0 or t.lines.size() <= 3 or "noel" in t.sur, "avec la visite assise, trois répliques au plus")
+		# Au party et à la fête de Maman, la visite est surtout debout (elle jase plus longtemps) : _fits() suffit.
+		check(guests == 0 or t.lines.size() <= 3 or "noel" in t.sur or "anniversaire" in t.sur,
+			"avec la visite assise, trois répliques au plus")
 	var kid := game(11, 5)
 	var kid_talk := TableTalk.new(kid, null, null, RandomNumberGenerator.new())
 	var charlotte: Dictionary = kid.seated[0]
@@ -1233,7 +1236,8 @@ func test_sauvegarde_avant_la_soiree_pyjama() -> void:
 	var s := SaveData.new(TMP)
 	check(s.stars_of(16) == 3 and s.best_of(16) == 4200, "le party garde son record")
 	check(s.stars_of(15) == 0 and s.best_of(15) == 0, "la soirée pyjama est neuve")
-	check(s.unlocked == 16, "tout est ouvert (%d)" % s.unlocked)
+	# Le party gagné, la mission d'après (la fête de Maman) s'ouvre aussi.
+	check(s.unlocked == 17, "tout est ouvert (%d)" % s.unlocked)
 
 
 func test_sauvegarde_aller_retour() -> void:
@@ -1286,8 +1290,9 @@ func test_sans_sauvegarde() -> void:
 func test_modeles_de_nourriture() -> void:
 	var foods: Node = (load("res://art/models/nourriture.glb") as PackedScene).instantiate()
 	for id in range(1, Levels.COUNT + 1):
-		for entry: Array in Levels.load_level(id).foods.values():
-			check(foods.find_child(entry[0], true, false) is MeshInstance3D, "niveau %d : modèle %s" % [id, entry[0]])
+		for act in Levels.acts(Levels.load_level(id)):
+			for entry: Array in act.foods.values():
+				check(foods.find_child(entry[0], true, false) is MeshInstance3D, "niveau %d : modèle %s" % [id, entry[0]])
 	# les plats que Maman tient en servant
 	for dish: String in PersonView.DISHES:
 		check(foods.find_child(PersonView.DISHES[dish], true, false) is MeshInstance3D, "plat tenu : " + dish)
@@ -1295,7 +1300,7 @@ func test_modeles_de_nourriture() -> void:
 
 
 func test_modeles_complets() -> void:
-	for name_: String in ["cuisine", "blanche", "maman", "papa", "charlotte"]:
+	for name_: String in ["cuisine", "blanche", "maman", "papa", "charlotte"] + Levels.GUESTS:
 		var model: Node = (load("res://art/models/%s.glb" % name_) as PackedScene).instantiate()
 		if name_ == "cuisine":
 			for part: String in ["PorteFrigo", "Tabouret", "Ilot"]:
@@ -1352,6 +1357,13 @@ func test_tous_les_sons_existent() -> void:
 			for i in range(1, 4):
 				if m.get_string(i) != "":
 					found[m.get_string(i)] = true
+	# les sons des moments de la fête de Maman
+	var moments := RegEx.new()
+	moments.compile("MOMENT_SOUNDS := \\{(.*)\\}")
+	var values := RegEx.new()
+	values.compile(": \"(\\w+)\"")
+	for m in values.search_all(moments.search(FileAccess.get_file_as_string("res://scenes/main.gd")).get_string(1)):
+		found[m.get_string(1)] = true
 	check(found.size() > 20, "sons trouvés dans le code : %d" % found.size())
 	for sound: String in found:
 		check(ResourceLoader.exists("res://audio/generated/%s.wav" % sound), "son absent : " + sound)
@@ -1370,3 +1382,175 @@ func test_textes_complets() -> void:
 		var m: RoomMap = grids(piece)[0]
 		for id: String in m.stations:
 			check(Sim.ACTIVITY_WINDOWS.has(m.stations[id].activity), "%s : poste sans durée : %s" % [piece, id])
+
+
+# ------------------------------------------------------------------ la fête de Maman (mission 17)
+
+## Cinq actes, une pièce chacun : le pointage continue, Blanche repart de son coin, la fin vient après le dernier.
+func test_fete_en_actes() -> void:
+	var level := Levels.load_level(17)
+	var acts := Levels.acts(level)
+	check(acts.size() == 5, "cinq actes")
+	var expected: Array = []
+	var total := 0.0
+	for a in acts:
+		expected.append(Levels.piece_of(a))
+		total += float(a.duration)
+	for piece: String in ["cuisine", "salon", "salle_a_manger", "chambre", "fetes"]:
+		check(expected.has(piece), "un acte dans la pièce " + piece)
+	for g in 3:
+		var sim := game(17, 60 + g)
+		var bot := Bot.new(sim, ["equilibre", "gourmand", "tetu"][g], 0.3, 0.9, g)
+		var maps: Array = [sim.map.id]
+		var before := 0
+		while not sim.over:
+			bot.step(DT)
+			before = sim.score
+			var eaten_before: int = sim.eaten[1] + sim.eaten[2] + sim.eaten[3]
+			sim.step(DT, bot.move, bot.grab)
+			for e in sim.drain_events():
+				if e.type == "act":
+					maps.append(sim.map.id)
+					check(sim.score >= before, "le pointage continue d'un acte à l'autre")
+					check(sim.eaten[1] + sim.eaten[2] + sim.eaten[3] >= eaten_before, "ce qu'on a mangé reste compté")
+					check(sim.dog_pos == sim.map.corner and sim.dog_state == Sim.Dog.FREE, "elle repart de son coin")
+					check(sim.mouth.is_empty() and sim.reach_item.is_empty(), "rien dans la gueule en changeant de pièce")
+					check(sim.time_left == float(sim.level.duration), "le temps de l'acte repart")
+					for item in sim.food:
+						check(item.spot == "" or sim.level.spots.has(item.spot), "la nourriture est dans la nouvelle pièce")
+				if e.type == "meal_ready":
+					check(sim.act == 4, "la fin vient après le dernier acte")
+		check(maps == expected, "les pièces dans l'ordre : %s" % str(maps))
+		check(absf(sim.time - total) < 0.1, "la mission dure la somme de ses actes (%.2f)" % sim.time)
+		check(sim.over and sim.time_left == 0.0, "la mission finit")
+
+
+## Un moment de la fête (le téléphone, un cadeau, le discours, la chanson) ne commence que quand la personne qui
+## surveille est occupée dans la pièce, et chaque acte qui en prévoit en a un.
+func test_moments_de_la_fete() -> void:
+	for g in 4:
+		var sim := game(17, 80 + g)
+		var seen := {}
+		var was_watching := false
+		while not sim.over:
+			var state_before := sim.mom_state
+			# Elle était occupée, en chemin vers son poste ou se retournait vers ses affaires : ni indice, ni regard.
+			var busy_before := state_before in [Sim.Mom.BUSY, Sim.Mom.WALK, Sim.Mom.TURN_BACK]
+			sim.step(DT, Vector2.ZERO, false)
+			for e in sim.drain_events():
+				if e.type == "moment":
+					seen[sim.act] = e.activity
+					check(busy_before and not was_watching and not sim.mom_out, "un moment ne coupe pas un regard ni une sortie (%d, %s)" % [state_before, sim.mom_out])
+					check(sim.in_moment() and sim.mom_state == Sim.Mom.BUSY, "le moment se joue")
+					check(sim.mom_left >= Sim.ACTIVITY_WINDOWS[e.activity][0] * float(sim.level.window_mult) * 0.69,
+						"un moment est une longue fenêtre")
+			was_watching = sim.watching()
+		var wanted := {}
+		for a in Levels.acts(Levels.load_level(17)):
+			if not a.get("moments", []).is_empty():
+				wanted[a.acte] = a.moments[0].activity
+		for act: int in wanted:
+			check(seen.get(act, "") == wanted[act], "graine %d : le moment de l'acte %d (%s)" % [g, act + 1, str(seen)])
+
+
+## Charlotte qui entre dans la cuisine n'interrompt pas l'appel de Papa ; un bruit, oui (il faut bien que le danger
+## revienne).
+func test_un_moment_ne_se_laisse_pas_couper() -> void:
+	var sim := game(17, 3)
+	sim._moments.clear()
+	sim._enter_busy("telephone")
+	sim.moment = "telephone"
+	sim.mom_left = 60.0
+	sim.helpers.clear()
+	sim._add_helper("charlotte")
+	var t := 0.0
+	while t < 12.0 and (sim.helpers.is_empty() or sim.helpers[0].state != "stay"):
+		sim.step(DT, Vector2.ZERO, false)
+		t += DT
+	check(not sim.helpers.is_empty() and sim.helpers[0].state == "stay", "Charlotte est entrée")
+	check(sim.activity == "telephone" and sim.in_moment(), "Papa est encore au téléphone")
+	sim._noise(sim.dog_pos, "ustensile")
+	check(sim.mom_left <= 0.2, "le bruit referme la fenêtre")
+
+
+## La visite échappe des bouchées en marchant, jamais plus de deux au plancher à la fois.
+func test_la_visite_echappe_des_bouchees() -> void:
+	var sim := game(17, 12)
+	while sim.act < 1:
+		sim.step(DT, Vector2.ZERO, false)
+	sim.level.walker_drops = 1.0
+	var drops := 0
+	for i in int(30.0 / DT):
+		sim.step(DT, Vector2.ZERO, false)
+		for e in sim.drain_events():
+			if e.type == "walker_drop":
+				drops += 1
+				check(sim.map.is_free(e.item.pos, 0.09), "la bouchée tombe sur le plancher libre")
+		var on_floor := sim.food.filter(func(it: Dictionary) -> bool: return it.has("from")).size()
+		check(on_floor <= Sim.FLOOR_GIFTS, "au plus deux bouchées tombées à la fois")
+	check(drops >= 2, "des bouchées tombent (%d)" % drops)
+
+
+## Grand-maman glisse des morceaux à Blanche sous la table ; prise sur le fait, c'est la chicane avec Maman.
+func test_grand_maman_complice() -> void:
+	var sim := game(17, 21)
+	while sim.act < 2:
+		sim.step(DT, Vector2.ZERO, false)
+	var granny: Dictionary = sim.seated.filter(func(p: Dictionary) -> bool: return p.who == "grand_maman")[0]
+	check(granny.role == "complice", "grand-maman est complice")
+	granny.state = "slip"
+	granny.t = 5.0
+	sim.station = "servir"
+	sim.mom_pos = sim.map.stations.servir.pos
+	sim.mom_out = false
+	sim.mom_state = Sim.Mom.LOOK
+	sim.mom_left = 2.0
+	sim.step(DT, Vector2.ZERO, false)
+	check(sim.activity == "chicane" and sim.chicane_with == "grand_maman", "Maman chicane sa mère")
+	check(Texts.CHICANE_WITH.has("grand_maman") and Texts.BUSTED.has("grand_maman"), "les répliques de la chicane")
+
+
+## Une mission en actes mal écrite est refusée, acte par acte.
+func test_fete_mal_ecrite() -> void:
+	var level := Levels.load_level(17)
+	level.actes[1].figurants = [{"who": "sylvie", "at": "nulle_part"}]
+	level.actes[1].moments = [{"at": 1.5, "activity": "cadeau"}, {"at": 0.5, "activity": "danse_du_ventre"}]
+	level.actes[2].repliques = "inconnues"
+	level.actes[3].walkers.append({"who": "felix", "start": "porte", "points": ["porte", "nord"]})
+	var problems := Levels.validate(level, grids("cuisine")[0])
+	var text := ", ".join(problems)
+	for wanted: String in ["acte 2 : point de passage inconnu", "acte 2 : un moment se place", "acte 2 : moment inconnu",
+			"acte 3 : répliques inconnues", "acte 4 : deux fois dans la pièce"]:
+		check(text.contains(wanted), "refusé : %s (%s)" % [wanted, text])
+	var one := Levels.load_level(17)
+	one.actes = [one.actes[0]]
+	check(Levels.validate(one, grids("cuisine")[0]).has("une mission en actes en a au moins deux"), "un seul acte")
+
+
+## Les textes de la fête : chaque scène a ses personnes, chaque invité ses répliques, chaque mot tient dans sa bulle.
+func test_textes_de_la_fete() -> void:
+	var people: Array = Levels.PEOPLE + Levels.GUESTS
+	for key: String in Texts.SCENES:
+		for scene: Array in Texts.SCENES[key]:
+			for line: Array in scene:
+				check(line[0] == "tous" or people.has(line[0]), "scène %s : personne inconnue %s" % [key, line[0]])
+				check(str(line[1]).length() <= 56, "scène %s : réplique trop longue : %s" % [key, line[1]])
+	for a in Levels.acts(Levels.load_level(17)):
+		if a.has("debut"):
+			check(Texts.SCENES.has(a.debut), "scène d'ouverture : " + str(a.debut))
+		for m: Dictionary in a.get("moments", []):
+			check(Texts.SCENES.has(m.activity), "scène du moment : " + str(m.activity))
+		for key: String in ["titre", "carte", "meal"]:
+			check(str(a.get(key, "")) != "", "acte %d : %s" % [a.acte + 1, key])
+	for set_: String in Texts.WATCH_SETS:
+		for key: String in ["intro", "hint", "feint", "round", "caught", "scold_after", "noise", "done"]:
+			check(not Texts.WATCH_SETS[set_].get(key, []).is_empty(), "répliques %s : %s" % [set_, key])
+	for who: String in Levels.GUESTS:
+		for key: String in ["chat", "snitch", "call", "drop"]:
+			check(not Texts.GUESTS.get(who, {}).get(key, []).is_empty(), "%s : %s" % [who, key])
+	var cast := Levels.cast_of(Levels.load_level(17))
+	for who: String in Levels.GUESTS:
+		check(cast.has(who), "%s vient à la fête" % who)
+	var guests := cast.filter(func(w: String) -> bool: return not w in ["maman", "papa", "charlotte"])
+	check(guests.size() >= 12, "une douzaine d'invités (%d)" % guests.size())
+

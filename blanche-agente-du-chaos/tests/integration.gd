@@ -507,8 +507,19 @@ func test_options() -> void:
 	main.apply_options()
 
 
+## Passe les actes d'une mission jusqu'au dernier (la carte de chaque acte est sautée).
+func last_act(sim: Sim) -> void:
+	while sim.more_acts():
+		var next := sim.act + 1
+		sim.time_left = 0.02
+		await run_until(func() -> bool: return sim.act == next, 300)
+		main._entracte = 0.01
+		await frames(3)
+
+
 func test_fin_du_jeu() -> void:
 	var sim := await calm(Levels.COUNT)
+	await last_act(sim)
 	sim.score = int(sim.level.stars[0])
 	sim.time_left = 0.05
 	check(await run_until(func() -> bool: return main.menus.screen == "resultats", 900), "résultats de la dernière mission")
@@ -581,3 +592,31 @@ func test_vingt_parties_de_suite() -> void:
 	var nodes_after := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	check(after - before < 150, "objets : %d → %d" % [before, after])
 	check(nodes_after - nodes < 20, "nœuds : %d → %d" % [nodes, nodes_after])
+
+
+## La fête de Maman : à la fin d'un acte, la carte du suivant s'affiche, les règles attendent qu'elle parte, la scène
+## change de pièce et ses invités sont là ; le pointage continue.
+func test_fete_de_maman() -> void:
+	var sim := await calm(17)
+	check(main.stage.map.id == "cuisine" and sim.watcher == "papa", "on commence dans la cuisine, avec Papa")
+	check(main._entracte > 0.0, "la carte du premier acte")
+	main._entracte = 0.01
+	await frames(3)
+	sim.score = 777
+	sim.time_left = 0.02
+	check(await run_until(func() -> bool: return sim.act == 1, 300), "l'acte 2 commence")
+	check(main.stage.map.id == "salon" and main.stage.mom.visible and sim.watcher == "maman", "le salon, avec Maman")
+	check(main.hud._card_left > 0.0 and main._entracte > 0.0, "la carte de l'acte 2")
+	var frozen := sim.time
+	await frames(20)
+	check(sim.time == frozen, "les règles attendent la fin de la carte")
+	for who: String in ["tante", "oncle", "ginette", "rejean", "grand_papa", "sylvie", "marc"]:
+		check(main.stage.people.has(who) and main.stage.people[who].visible, who + " est au salon")
+	check(not main.stage.people.has("felix"), "les cousins ne sont pas au salon")
+	main._entracte = 0.01
+	check(await run_until(func() -> bool: return sim.time > frozen + 0.3, 120), "le jeu reprend")
+	check(sim.score >= 777 and main.state == "jeu", "le pointage continue")
+	await last_act(sim)
+	check(main.stage.map.id == "fetes" and main.stage.people.size() >= 13, "toute la gang au gâteau (%d)" % main.stage.people.size())
+	main.save.reset_defaults()
+

@@ -7,10 +7,10 @@ const PAINTED := ["peau_visage", "cheveux_ombre", "tissu_haut", "tissu_bas"]
 const STAND_IN := {"tante": "maman", "oncle": "papa", "alyzee": "charlotte"}
 ## Les objets qu'on peut avoir en main.
 const PROPS := ["cuillere", "couteau", "assiette", "telephone", "panier", "plat", "fourchette", "verre", "cafetiere",
-	"verre_vin", "verre_jus", "verre_lait", "journal", "plat_tenu"]
+	"verre_vin", "verre_jus", "verre_lait", "journal", "plat_tenu", "cadeau"]
 ## Le plat qu'on sert ou qu'on rapporte de la cuisine (le « plat » de la mission) → son modèle dans nourriture.glb.
 const DISHES := {"lasagne": "lasagne", "pate_chinois": "pate_chinois", "hot_dogs": "plateau_hot_dogs",
-	"tourtiere": "tourtiere"}
+	"tourtiere": "tourtiere", "plateau_crevettes": "plateau_crevettes"}
 ## Le plat tenu à deux mains, à sa taille sur la table.
 const DISH_SCALE := 1.05
 ## L'espace entre le dessus du siège et l'os des hanches.
@@ -21,7 +21,8 @@ const FLOOR_SEAT := 0.25
 ## "idle", "walk", "brasser", "couper", "laver", "frigo", "telephone", "four", "ilot", "surprise", "charlotte",
 ## "hint", "feint", "round", "look", "point", "laugh", "wave", "carry", "snitch", "cheer", "chicane", "argue",
 ## et dans la salle à manger et le salon : "servir", "buffet", "disque", "carry_plate", "manger", "jaser", "hockey",
-## "film", "remote", "seated", "seated_chat", "snitch_seated", "slip", "argue_seated", "chat".
+## "film", "remote", "seated", "seated_chat", "snitch_seated", "slip", "argue_seated", "chat" ; à la fête de Maman :
+## "cadeau" (déballer), "applaudir", "toast" (lever son verre), "discours", "chanter", "emue" (les mains aux joues).
 var pose := "idle"
 ## Assis : la hauteur du siège (0 : debout). Les jambes se plient, le reste suit la pose.
 var seat_y := 0.0
@@ -407,6 +408,46 @@ func _process(delta: float) -> void:
 			_arm("L", 22, 8, 70)
 			rig.add("head", Vector3(12, sin(t * 6.0) * 10, 0))
 			shown = "Neutre"
+		"cadeau":
+			# Le cadeau à deux mains devant elle ; elle tire sur le ruban, regarde dedans.
+			var tug := maxf(0.0, sin(t * 3.0))
+			_arm("R", 46, -4, 62 + tug * 14)
+			_arm("L", 46, -4, 62)
+			rig.add("spine", Vector3(8, 0, 0))
+			rig.add("head", Vector3(18 - tug * 8, sin(t * 0.8) * 6, 0))
+			shown = "Ouverte" if fmod(t, 2.2) < 0.9 else "Sourire"
+			prop = "cadeau"
+		"applaudir":
+			var clap := sin(t * 13.0) * 9.0
+			_arm("R", 50, -8, 78)
+			_arm("L", 50, -8, 78)
+			quick["armL"] = Vector3(0, 0, clap)
+			quick["armR"] = Vector3(0, 0, -clap)
+			rig.add("head", Vector3(-4, head_yaw, sin(t * 1.7) * 5))
+			shown = "Ouverte" if fmod(t, 1.4) < 0.7 else "Sourire"
+		"toast", "discours":
+			# Le verre levé ; au discours, l'autre main parle.
+			_arm("R", 118, 12, 34)
+			if pose == "discours":
+				_arm("L", 34 + sin(t * 2.6) * 16, 22, 66 + sin(t * 3.3) * 18)
+				shown = "Ouverte" if fmod(t, 0.36) < 0.18 else "Sourire"
+			else:
+				_arm("L", 8, 6, 24)
+			rig.add("head", Vector3(-10, head_yaw, 0))
+			prop = "verre_vin"
+		"chanter":
+			var sway := sin(t * 2.6)
+			rig.add("spine", Vector3(0, 0, sway * 5))
+			rig.add("head", Vector3(-8, head_yaw, sway * 9))
+			_arm("R", 18 + maxf(0.0, sway) * 26, 12, 40)
+			_arm("L", 18 + maxf(0.0, -sway) * 26, 12, 40)
+			shown = "Ouverte" if fmod(t, 0.6) < 0.4 else "Sourire"
+		"emue":
+			# Les mains aux joues : on lui chante bonne fête.
+			_arm("R", 66, 18, 138)
+			_arm("L", 66, 18, 138)
+			rig.add("head", Vector3(-6, 0, sin(t * 1.5) * 9))
+			shown = "Ouverte" if fmod(t, 3.0) < 1.6 else "Sourire"
 		"chat":
 			var nod := sin(t * 2.4)
 			_arm("R", 34, 4, 70)
@@ -625,6 +666,14 @@ func _show_prop(kind: String) -> void:
 			_dish.position = Vector3(0, -0.15, 0.36)
 			_dish.scale = Vector3.ONE * DISH_SCALE
 			node.add_child(_dish)
+		"cadeau":
+			bone = "chest"
+			# Une boîte emballée de papier rose, son ruban jaune en croix et sa boucle.
+			_part(node, _box(Vector3(0.24, 0.14, 0.17)), Color("e46f9e"), Vector3(0, -0.2, 0.34))
+			_part(node, _box(Vector3(0.245, 0.145, 0.032)), Color("f6cf45"), Vector3(0, -0.2, 0.34))
+			_part(node, _box(Vector3(0.032, 0.145, 0.175)), Color("f6cf45"), Vector3(0, -0.2, 0.34))
+			for side: float in [-1.0, 1.0]:
+				_part(node, _sphere(0.035, 0.6), Color("f6cf45"), Vector3(side * 0.035, -0.12, 0.34), Vector3(0, 0, side * 30))
 		"journal":
 			bone = "chest"
 			# Le journal ouvert à deux mains devant lui : papier crème, gros titre, colonnes et une photo.

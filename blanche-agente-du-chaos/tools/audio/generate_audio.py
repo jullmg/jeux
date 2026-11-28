@@ -430,6 +430,36 @@ def rooms():
     save("clochettes", mix(*bells), 0.5)
 
 
+def fete():
+    """Les sons de la fête de Maman (après tous les autres : le hasard des sons d'avant ne change pas)."""
+    claps = [(rng.uniform(0, 1.6), clap(), rng.uniform(0.3, 0.9)) for _ in range(46)]
+    save("applaudissements", mix(*claps, (0, noise(1.8, 400, 3000, attack=0.1, release=0.6), 0.12)), 0.6)
+    # SURPRISE ! : des voix qui crient ensemble, deux sifflets de fête qui se déroulent, des bravos
+    shout = [(rng.uniform(0, 0.06), voice(lambda u, f=f: f * (1 + 0.25 * u - 0.35 * u * u), vowel((700, 700, 120, 1.0),
+              (1200, 1200, 180, 0.5)), 0.55, breath=0.1, attack=0.02, release=0.2), 0.3)
+             for f in rng.uniform(170, 330, 7)]
+    horn = lambda f: sweep(f, f * 1.5, 0.5, attack=0.02, release=0.1) * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 37 * t(0.5))))
+    save("surprise", mix(*shout, (0.25, horn(520), 0.35), (0.33, horn(660), 0.3), (0.5, noise(1.2, 300, 3000, attack=0.1,
+         release=0.6), 0.35), *[(0.6 + c[0] * 0.5, c[1], c[2] * 0.7) for c in claps[:20]]), 0.75)
+    # « Bonne fête » à la boîte à musique : l'air traditionnel (domaine public)
+    tune = [(67, 0.75), (67, 0.25), (69, 1), (67, 1), (72, 1), (71, 2), (67, 0.75), (67, 0.25), (69, 1), (67, 1), (74, 1),
+            (72, 2)]
+    beat = 0.34
+    notes = []
+    at = 0.0
+    for n, d in tune:
+        notes.append((at, glock(hz(n + 12), max(0.4, d * beat * 1.6)), 0.8))
+        notes.append((at, marimba(hz(n), max(0.4, d * beat * 1.8)), 0.5))
+        at += d * beat
+    save("bonne_fete", mix(*notes), 0.65)
+    # le papier d'un cadeau qu'on déchire
+    rip = noise(0.5, 1200, 7000, attack=0.01, release=0.08) * (0.4 + 0.6 * (rng.random(int(0.5 * SR)) > 0.6))
+    save("papier", mix((0, rip, 1.0), (0.45, noise(0.25, 800, 5000, decay=0.06), 0.5)), 0.5)
+    # santé ! : deux verres qui trinquent
+    save("verres", mix((0, sine(2637, 0.6, decay=0.18), 1.0), (0.003, sine(3951, 0.5, decay=0.14), 0.5),
+                       (0.07, sine(2794, 0.55, decay=0.16), 0.8), (0.073, sine(4186, 0.45, decay=0.12), 0.4)), 0.5)
+
+
 if __name__ == "__main__":
     sfx()
     loop(126, 16, menu_parts, "musique_menu", 0.75)
@@ -439,5 +469,6 @@ if __name__ == "__main__":
     save("chicane_maman", quarrel(265, 21), 0.7)
     save("chicane_papa", quarrel(128, 34), 0.8)
     rooms()
+    fete()
     files = sorted(OUT.glob("*.wav"))
     print(f"AUDIO {len(files)} fichiers, {sum(f.stat().st_size for f in files) // 1024} Ko")

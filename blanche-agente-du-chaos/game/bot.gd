@@ -24,6 +24,7 @@ var _target: Dictionary = {}
 var _think := 0.0
 var _spam := 0.0
 var _hide_points: Array[Vector2] = []
+var _map: RoomMap
 
 
 func _init(sim_: Sim, style_ := "equilibre", reaction_ := 0.35, attentive_ := 0.9, seed_ := 7) -> void:
@@ -32,7 +33,16 @@ func _init(sim_: Sim, style_ := "equilibre", reaction_ := 0.35, attentive_ := 0.
 	reaction = reaction_
 	attentive = attentive_
 	rng.seed = seed_
+	_learn_room()
+
+
+## La pièce où l'on joue (la fête de Maman change de pièce d'un acte à l'autre) : ses chemins et ses cachettes.
+func _learn_room() -> void:
+	_map = sim.map
 	follower = Follower.new(sim.nav)
+	_seen.clear()
+	_target = {}
+	_hide_points.clear()
 	# Les points où se cacher : autour des cachettes, ou toute la pièce dans le noir.
 	var around := sim.map.room if sim.level.has("dark") else sim.map.hides_area(0.85)
 	var x := around.position.x
@@ -47,6 +57,8 @@ func _init(sim_: Sim, style_ := "equilibre", reaction_ := 0.35, attentive_ := 0.
 
 
 func step(dt: float) -> void:
+	if sim.map != _map:
+		_learn_room()
 	_observe()
 	var view := _seen[0]
 	move = Vector2.ZERO

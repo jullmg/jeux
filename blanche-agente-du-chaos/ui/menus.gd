@@ -200,7 +200,7 @@ func show_title() -> void:
 func show_select(room := "") -> void:
 	var rooms := _rooms()
 	if room == "" or not rooms.has(room):
-		room = Levels.piece_of(Levels.load_level(save.unlocked))
+		room = Levels.tab_of(Levels.load_level(save.unlocked))
 	var holder := _begin("missions")
 	var column := _card(holder, 1560, 16)
 	column.add_child(UiStyle.label(Texts.LEVELS, 54))
@@ -283,14 +283,15 @@ static func _candy_states(b: Button, face: Color, hover: float, border: Color) -
 		b.add_theme_stylebox_override(state[0], UiStyle.candy(state[1], state[2], border))
 
 
-## Les pièces dans l'ordre des missions : pièce → numéros de ses missions (lu une seule fois).
+## Les pièces dans l'ordre des missions : pièce (ou onglet d'une mission en plusieurs pièces) → numéros de ses missions
+## (lu une seule fois).
 static var _room_cache := {}
 
 
 static func _rooms() -> Dictionary:
 	if _room_cache.is_empty():
 		for id in range(1, Levels.COUNT + 1):
-			var piece := Levels.piece_of(Levels.load_level(id))
+			var piece := Levels.tab_of(Levels.load_level(id))
 			if not _room_cache.has(piece):
 				_room_cache[piece] = []
 			_room_cache[piece].append(id)

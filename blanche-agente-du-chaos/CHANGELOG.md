@@ -1,5 +1,25 @@
 # Journal des versions
 
+## 1.3.0-rc1 (2026-11-28) : la fête de Maman
+
+- **Nouvelle mission 17, la fête de Maman**, la nouvelle finale, partout dans la maison : cinq actes, une pièce
+  chacun, et les points suivent d'une pièce à l'autre. 1. Les préparatifs en cachette (la cuisine, Papa surveille et
+  appelle les invités au téléphone, Charlotte vient jaser) ; 2. Surprise ! (le salon : l'apéro, Maman déballe ses
+  cadeaux) ; 3. Le souper de fête (la salle à manger : la lasagne de Papa, son discours, grand-maman qui glisse des
+  morceaux à Blanche sous la table) ; 4. Les enfants s'éclipsent (la chambre de Charlotte : les sacs de bonbons, les
+  cousins qui courent et échappent des jujubes) ; 5. Le gâteau ! (les deux pièces : on chante bonne fête à Maman, et
+  LE gâteau au chocolat et aux framboises).
+- **Une douzaine d'invités** : ma tante et mon oncle, Alyzée, et neuf nouveaux (inventés) : grand-maman, grand-papa,
+  Ginette et Réjean les voisins, Sylvie l'amie de Maman et son chum Marc, Josée la collègue, les cousins Félix et
+  Rosalie (chapeaux de fête).
+- **Il se passe plein de choses** : une carte à chaque acte ; des scènes (la surprise et ses confettis, les cadeaux
+  et leurs commentaires, le discours et « Santé ! », la chanson et les chandelles) pendant lesquelles tout le monde
+  applaudit, lève son verre ou chante ; la visite échappe des bouchées en marchant ; Maman se chicane avec sa mère qui
+  gâte la chienne ; une cinquantaine de nouvelles répliques et conversations en québécois.
+- Nouveaux morceaux : canapés au saumon, brochettes tomate-bocconcini, crevettes et leur plateau, le gâteau de Maman
+  et ses pointes. Nouveaux sons : la surprise, « Bonne fête » à la boîte à musique, le papier des cadeaux, les verres
+  qui trinquent, les applaudissements.
+
 ## 1.2.0-rc1 (2026-11-27) : la soirée pyjama, la salle à manger corrigée et tout le jeu repassé
 
 - **Nouvelle mission 15, la soirée pyjama**, dans la chambre de Charlotte faite d'après les photos : c'est Charlotte

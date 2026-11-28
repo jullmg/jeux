@@ -3,9 +3,10 @@
 Maman cuisine, le comptoir est plein, et Blanche est dans son coin… pour l'instant. Attrape de la nourriture quand
 Maman a le dos tourné. Si elle te prend en flagrant délit : **AU COIN !**
 
-Un jeu 3D pour Mac (Godot 4.7, modèles Blender), de 9 à 99 ans. Quinze missions, une par repas, dans trois pièces :
-la cuisine (1 à 8), la salle à manger (9 à 12), le salon (13 et 14), puis le party des Fêtes dans les deux pièces
-réunies (15).
+Un jeu 3D pour Mac (Godot 4.7, modèles Blender), de 9 à 99 ans. Dix-sept missions, une par repas : la cuisine (1 à 8),
+la salle à manger (9 à 12), le salon (13 et 14), la soirée pyjama dans la chambre de Charlotte (15), le party des
+Fêtes dans les deux pièces réunies (16), puis la grande finale, **la fête de Maman** (17) : cinq actes, d'une pièce à
+l'autre dans toute la maison, avec une douzaine d'invités.
 
 ## Jouer
 
