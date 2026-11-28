@@ -48,7 +48,7 @@ const SIGN_MAX := 22
 ## back edge (the sofa's back, the table's far edge), the door's half width, how far down the ties are (0..1), and the studio's zoom.
 const FRAMES := {
 	"divan": {"name": "Le divan pis deux chaises", "note": "une corde entre les chaises", "x": 1215.0, "floor": 690.0, "front_y": -186.0, "front_w": 246.0,
-		"foot_w": 262.0, "back_y": -268.0, "back_w": 226.0, "door": 62.0, "tie": 0.5, "zoom": 1.06},
+		"foot_w": 262.0, "back_y": -268.0, "back_w": 226.0, "door": 62.0, "tie": 0.5, "zoom": 1.14},
 	"table": {"name": "Sous la table", "note": "la table de la salle à manger", "x": 1984.0, "floor": 612.0, "front_y": -118.0, "front_w": 184.0,
 		"foot_w": 196.0, "back_y": -134.0, "back_w": 178.0, "door": 48.0, "tie": 0.46, "zoom": 1.5},
 }
@@ -91,7 +91,7 @@ static func blankets(fort: Dictionary) -> int:
 
 # ── The pattern of each blanket ─────────────────────────────────
 
-## A repeating square of the blanket's pattern, made once (2×2 samples a pixel so the edges are smooth).
+## A repeating square of the blanket's pattern, made once (two samples a pixel so the edges are smooth).
 static func tile(id: String) -> ImageTexture:
 	if _tiles.has(id):
 		return _tiles[id]
@@ -102,11 +102,8 @@ static func tile(id: String) -> ImageTexture:
 	var img := Image.create(TILE, TILE, false, Image.FORMAT_RGBA8)
 	for y in TILE:
 		for x in TILE:
-			var c := Color(0, 0, 0, 0)
-			for sy in 2:
-				for sx in 2:
-					c += _pattern(kind, x + 0.25 + sx * 0.5, y + 0.25 + sy * 0.5, base, ink)
-			img.set_pixel(x, y, c / 4.0)
+			var c := _pattern(kind, x + 0.25, y + 0.3, base, ink) + _pattern(kind, x + 0.75, y + 0.7, base, ink)
+			img.set_pixel(x, y, c / 2.0)
 	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
 	_tiles[id] = tex

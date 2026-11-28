@@ -205,11 +205,7 @@ func paint_stage(ci: Control) -> void:
 	var w := STAGE_SIZE.x
 	# Along the top: her little iron fence over the garden bed, the leaves of the season.
 	ci.draw_rect(Rect2(0, 0, w, CANVAS_AT.y), Color("#5E4A36"))
-	var greens := Season.current != "winter"
-	for i in 40:
-		var x := i * 19.0 + fmod(i * 7.3, 9.0)
-		if greens:
-			ci.draw_circle(Vector2(x, 26.0 + fmod(i * 3.1, 8.0)), 13.0, Color("#4E8A3E") if i % 2 else Color("#5FA048"))
+	_garden(ci, w)
 	for x in range(0, int(w), 16):
 		ci.draw_rect(Rect2(x, 4, 3, CANVAS_AT.y - 8.0), Color("#1E1E22"))
 	ci.draw_rect(Rect2(0, 4, w, 4), Color("#1E1E22"))
@@ -241,6 +237,35 @@ func paint_stage(ci: Control) -> void:
 					ci.draw_rect(Rect2(p - Vector2(20, HOP_BOX), Vector2(HOP_BOX * 7.4, HOP_BOX * 2.0)), Color(BLUE, 0.4), false, 1.5)
 			"ecrire":
 				ci.draw_string(ThemeDB.fallback_font, p + Vector2(0, 18), _words, HORIZONTAL_ALIGNMENT_LEFT, -1, 50, Color(Color(ChalkArt.COLORS[_color]), 0.35))
+
+
+## The garden bed behind her fence: real leaves, lit from the upper left (snow in winter), the same draws every season.
+func _garden(ci: Control, w: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31
+	var colors: Array = {"spring": ["#5FA048", "#7CC25A", "#4E8A3E"], "summer": ["#3E7A34", "#5FA048", "#4E8A3E"],
+		"autumn": ["#C8642C", "#E0A030", "#8E9A3A", "#B5442E"], "winter": []}.get(Season.current, ["#5FA048", "#4E8A3E"])
+	for i in 260:
+		var p := Vector2(rng.randf_range(-6.0, w + 6.0), rng.randf_range(10.0, CANVAS_AT.y - 6.0))
+		var a := rng.randf_range(-PI, PI)
+		var c := rng.randi_range(0, 3)
+		var flower := rng.randf() < 0.06
+		if colors.is_empty():
+			continue
+		var col := Color(str(colors[c % colors.size()]))
+		if p.y < 26.0:
+			col = col.lightened(0.12)
+		var d := Vector2(cos(a), sin(a))
+		var n := d.orthogonal()
+		var leaf := PackedVector2Array([p - d * 7.0, p - d * 2.0 + n * 3.6, p + d * 7.0, p - d * 2.0 - n * 3.6])
+		ci.draw_colored_polygon(leaf, col)
+		ci.draw_line(p - d * 6.0, p + d * 5.0, col.darkened(0.25), 0.8)
+		if flower and Season.current in ["spring", "summer"]:
+			for k in 5:
+				ci.draw_circle(p + Vector2(cos(TAU * k / 5.0), sin(TAU * k / 5.0)) * 3.2, 2.4, Color("#FF8FC8"))
+			ci.draw_circle(p, 1.6, Color("#FFE066"))
+	if colors.is_empty():
+		ci.draw_rect(Rect2(0, 12, w, CANVAS_AT.y - 20.0), Color("#F4F6FA"))
 
 
 func stage_input(event: InputEvent) -> void:

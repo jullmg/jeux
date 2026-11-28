@@ -16,7 +16,7 @@ const YELLOW := Color("#FFD23F")
 const CREAM := Color("#F6EFE4")
 const STAGE_POS := Vector2(24, 76)
 const STAGE_SIZE := Vector2(640, 560)
-const STAGE_Y := {"divan": 535.0, "table": 474.0}
+const STAGE_Y := {"divan": 548.0, "table": 474.0}
 const TABS := [["structure", "Structure"], ["couvertures", "Couvertures"], ["pinces", "Pinces"], ["dedans", "Dedans"], ["pancarte", "Pancarte"]]
 const PRESETS := ["CABANE DE CHACHOUE", "CLUB SECRET", "DÉFENSE D'ENTRER", "SAUF LES AMIS !", "BIENVENUE !", "CHUT ! ON DORT"]
 const TIPS := {
@@ -305,7 +305,7 @@ func paint_stage(ci: Control) -> void:
 		_put(ci, _art("sofa"), w2s.call(Vector2(960.0, 606.0)), 0.85 * k)
 		_put(ci, _art("side_table"), w2s.call(Vector2(1390.0, 610.0)), 0.8 * k)
 	else:
-		_put(ci, _art("dining_table"), w2s.call(Vector2(1780.0, 606.0)), 0.85 * k)
+		_put(ci, _art("table_bare"), w2s.call(Vector2(1780.0, 606.0)), 0.85 * k)
 	var hover := ""
 	if _tab == "couvertures" and _mouse.x >= 0.0 and not _busy:
 		hover = FortArt.part_at(fort, _to_fort(_mouse))
@@ -345,7 +345,7 @@ static func _art(id: String) -> Texture2D:
 			"side_table":
 				_furniture[id] = InteriorArt.side_table()
 			_:
-				_furniture[id] = InteriorArt.dining_table()
+				_furniture[id] = InteriorArt.dining_table(true)
 	return _furniture[id]
 
 

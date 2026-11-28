@@ -18,6 +18,10 @@ const R := 990.0
 const T := 150.0
 const B := 560.0
 const SEAT := Vector2(640, 648)
+## Where the things she brought lie round her.
+const LANTERN_AT := Vector2(1222, 640)
+const SNACK_AT := Vector2(1100, 648)
+const PLUSH_AT := Vector2(452, 596)
 const MOI := ["J'adore ma cabane !", "C'est ma cachette secrète.", "Personne peut me trouver ici !", "On est ben, là, han ?",
 	"Chut… j'écoute les bruits de la maison."]
 const GUEST_LINES := {
@@ -129,9 +133,9 @@ func _process(delta: float) -> void:
 	_time += delta
 	var goal := 0.0
 	if not _lights:
-		goal = 0.62 if (FortArt.has(fort, "gauche") and FortArt.has(fort, "droite")) else 0.4
+		goal = 0.38 if (FortArt.has(fort, "gauche") and FortArt.has(fort, "droite")) else 0.22
 		if _lantern:
-			goal -= 0.28
+			goal -= 0.2
 	if _lamp:
 		goal = 0.9
 	if _nap:
@@ -315,7 +319,7 @@ func _invite(who: String) -> void:
 	_world.add_child(g)
 	_world.move_child(g, 0)
 	_guest = g
-	var spot := Vector2(905, SEAT.y + 4.0)
+	var spot := Vector2(938, SEAT.y + 4.0)
 	var tw := create_tween()
 	tw.tween_interval(1.6)
 	tw.tween_callback(func() -> void:
@@ -596,7 +600,7 @@ func _things(ci: Control) -> void:
 		ci.draw_set_transform(Vector2.ZERO)
 		_spots["lampe"] = Rect2(at + Vector2(-46, -30), Vector2(96, 50))
 	if FortArt.brought(fort, "lanterne"):
-		var at := Vector2(1000, 650)
+		var at := LANTERN_AT
 		ci.draw_rect(Rect2(at + Vector2(-22, -66), Vector2(44, 10)), Color("#2E4A2E"))
 		ci.draw_rect(Rect2(at + Vector2(-18, -56), Vector2(36, 50)), Color("#FFE7A8") if _lantern else Color("#C9C2A8"))
 		for xx in [-18.0, 14.0]:
@@ -605,14 +609,14 @@ func _things(ci: Control) -> void:
 		ci.draw_arc(at + Vector2(0, -66), 14.0, PI, TAU, 12, Color("#2E4A2E"), 3.0)
 		_spots["lanterne"] = Rect2(at + Vector2(-30, -86), Vector2(60, 90))
 	if FortArt.brought(fort, "toutou"):
-		var at := Vector2(790, 612)
+		var at := PLUSH_AT
 		if GameState.flags.get("noel_capybara", false):
 			CuteArt.capybara(ci, at, 42.0)
 		else:
 			FortArt._teddy(ci, at, 30.0)
 		_spots["toutou"] = Rect2(at + Vector2(-50, -50), Vector2(100, 110))
 	if FortArt.brought(fort, "collation"):
-		var at := Vector2(1090, 646)
+		var at := SNACK_AT
 		FortArt._ellipse(ci, at + Vector2(4, 8), Vector2(62, 14), Color(0, 0, 0, 0.2))
 		ci.draw_colored_polygon(PackedVector2Array([at + Vector2(-58, -24), at + Vector2(58, -24), at + Vector2(40, 8), at + Vector2(-40, 8)]), Color("#4FA3E0"))
 		FortArt._ellipse(ci, at + Vector2(0, -24), Vector2(58, 12), Color("#2D6FA8"))
@@ -656,7 +660,7 @@ func paint_over(ci: Control) -> void:
 	if _lights:
 		_garland(ci, true)
 	if _lantern and FortArt.brought(fort, "lanterne"):
-		var at := Vector2(1000, 620)
+		var at := LANTERN_AT + Vector2(0, -30)
 		FortArt.soft(ci, at, Vector2(220, 200), Color(1.0, 0.78, 0.42, 0.25 + 0.4 * _darkness))
 		ci.draw_rect(Rect2(at + Vector2(-14, -22), Vector2(28, 42)), Color(1.0, 0.92, 0.6, 0.85 * clampf(_darkness * 1.5, 0.0, 1.0)))
 

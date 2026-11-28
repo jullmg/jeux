@@ -1203,8 +1203,10 @@ sitcom "Les Ratons", cooking, space, music, game show; `TvShows.draw(id, canvas,
   floor, clothespins on the rope or the sofa's back (a front panel without one slides off at "C'est fini !"), what she brings in
   (`FortArt.INSIDE`) and the lights' colours, her sign in her own words. Kept in `flags.cabane` and standing in the salon
   (`FortArt.Fort`, drawn once; its lights and sign twinkle in a child) until she takes it down; the sofa's seat is off while it
-  is in front of it, the crafts and eggs on the table hidden while it is under it, and the whole fort is put away while a heavy
-  quest is on (`Quests.heavy_active`). A click on it: go in, change it, take it down. Inside (`ui/fort_inside.gd`,
+  is in front of it, the table cleared while it is under it (`InteriorArt.dining_table(true)`: no chairs, nothing on it; its
+  shadow swapped too; her crafts and eggs hidden), and the whole fort is put away while a heavy
+  quest is on (`Quests.heavy_active`). Its click spots are moved to the end of the scene (`house.gd _ready`; a group runs in tree order), so Papa, the lamp's
+  switch or a plant in front of it win the click, and stop above the floor so a click there still walks. A click on it: go in, change it, take it down. Inside (`ui/fort_inside.gd`,
   `FortInside`, layer 58): seen from the back looking out through the door, the blankets lit from behind; read (`BookReader`),
   the flashlight (`shaders/flashlight.gdshader`, its round of light follows the mouse) and shadow puppets on the blankets
   (`Sleepover.ShadowShow`), lights and lantern on and off, a snack, a hug for the plush, Maman or Papa crawling in ("Viens

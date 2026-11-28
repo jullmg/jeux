@@ -119,6 +119,8 @@ var _fort_layer: Node2D
 var _fort: FortArt.Fort
 var _fort_basket: FortArt.Basket
 var _fort_spots: Array[Node] = []
+var _table: Sprite2D
+var _table_bare := false
 # Her decorated bedroom door over the corridor's door, and the paper "chacha" sign it replaces.
 var _door_art: Sprite2D
 var _chacha: Node2D
@@ -189,6 +191,9 @@ func _ready() -> void:
 	_enter_area(BEDROOM if _charlotte.position.x >= BEDROOM.x else HALL)
 	_finish([[700.0, "plant"], [1900.0, "plant"], [2900.0, "plant"], [5400.0, "plushie"], [6250.0, "plant"]])
 	_mom_calls_for_the_candy()
+	# The fort's clicks come last (a group runs in tree order), so Papa, the lamp's switch or a plant in front of it win the click.
+	for spot in _fort_spots:
+		move_child(spot, get_child_count() - 1)
 
 
 # Home from the rounds with a full bag: Maman calls out from the kitchen as soon as Charlotte comes in, so it is
@@ -3489,7 +3494,7 @@ func _build_salon() -> void:
 	_daylight(Vector2(1580.0, 170.0), 170.0, 0.12)
 	_plant("fenetre", "pothos", 1590.0, 606.0, 0.5)
 	_plate(1780.0, 330.0, false)
-	_put(InteriorArt.dining_table(), 1780.0, 606.0, 0.85, "floor")
+	_table = _put(InteriorArt.dining_table(), 1780.0, 606.0, 0.85, "floor")
 	_salon_pendant = _pendant(1984.0, 310.0)
 	_put(InteriorArt.black_shelf(), 2110.0, WALL_BASE, 0.7, "floor")
 	_crafts_art = Node2D.new()
@@ -3541,10 +3546,18 @@ func _build_fort() -> void:
 	var up := _fort_up()
 	_fort_basket.full = not up
 	_fort_basket.queue_redraw()
-	var basket := DoorSpot.make(Rect2(FORT_BASKET_X - 52.0, 590.0, 104.0, 78.0), _fort_clicked, FORT_BASKET_X + 70.0)
+	var basket := DoorSpot.make(Rect2(FORT_BASKET_X - 52.0, 606.0, 104.0, 62.0), _fort_clicked, FORT_BASKET_X + 70.0)
 	add_child(basket)
 	_fort_spots.append(basket)
-	# Under the table, her crafts and eggs on it would be under the blanket.
+	# Under the table: it is cleared (her crafts and eggs too) and its chairs pulled away.
+	if _table and _table_bare != _fort_up("table"):
+		_table_bare = _fort_up("table")
+		var old := _table.texture
+		var cleared := InteriorArt.dining_table(_table_bare)
+		# The table and its shadow on the wall.
+		for c in get_children():
+			if c is Sprite2D and (c as Sprite2D).texture == old:
+				(c as Sprite2D).texture = cleared
 	if _crafts_art:
 		_crafts_art.visible = not _fort_up("table")
 	if _eggs_art:
@@ -3556,8 +3569,9 @@ func _build_fort() -> void:
 	_fort.fort = data
 	_fort.position = Vector2(float(f.x), float(f.floor))
 	_fort_layer.add_child(_fort)
-	var w := float(f.foot_w)
-	var spot := DoorSpot.make(Rect2(float(f.x) - w, float(f.floor) + float(f.back_y), w * 2.0, -float(f.back_y) + 14.0), _fort_clicked, float(f.x))
+	var w := float(f.front_w)
+	# Its body only: a click on the floor in front of it still walks her.
+	var spot := DoorSpot.make(Rect2(float(f.x) - w, float(f.floor) + float(f.back_y), w * 2.0, -float(f.back_y) - 30.0), _fort_clicked, float(f.x))
 	add_child(spot)
 	_fort_spots.append(spot)
 

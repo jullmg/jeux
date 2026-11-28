@@ -341,11 +341,14 @@ static func poster(style: int) -> ImageTexture:
 
 
 ## Canvas 480x220: walnut dining table with chairs, things on top. Floor at y 220.
-static func dining_table() -> ImageTexture:
+## `bare`: cleared for the blanket fort under it (`FortArt`): nothing on it, the chairs pulled away.
+static func dining_table(bare := false) -> ImageTexture:
 	var s := '<path d="M30 78 Q30 70 40 70 H440 Q450 70 450 78 V88 H30 Z" fill="#5A3A26" stroke="#2E1C10" stroke-width="3"/>'
 	s += '<path d="M40 74 H440" stroke="#8A6448" stroke-width="2.5" opacity="0.8"/><path d="M60 82 q60 -3 120 0 t140 0 t100 0" stroke="#3E2618" stroke-width="1.2" fill="none" opacity="0.6"/>'
 	for x in [50.0, 410.0]:
 		s += '<path d="M%s 88 h18 l-4 132 h-10 z" fill="#4A2E1C" stroke="#2E1C10" stroke-width="2"/>' % x
+	if bare:
+		return tex(480, 220, s)
 	s += '<rect x="60" y="56" width="70" height="14" fill="#F2E3B0" stroke="#B5A270" stroke-width="2"/><rect x="66" y="46" width="60" height="10" fill="#E07A9A"/>'
 	s += '<path d="M180 70 l6 -24 h18 l6 24 z" fill="#F4F4F2" stroke="#9A9A9A" stroke-width="2"/>'
 	s += '<ellipse cx="260" cy="66" rx="30" ry="5" fill="#FAF8F3" stroke="#B9B4AA" stroke-width="2"/>'
