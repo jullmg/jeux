@@ -8,6 +8,9 @@ extends StreetScene
 
 
 var _window_neighbour: WindowNeighbour
+# Her sidewalk chalk (`ChalkArt`): the drawing on the slabs left of her steps and the bucket against the fence.
+var _chalk: ChalkArt.Sidewalk
+var _chalk_zone := 0.0
 
 
 func _init() -> void:
@@ -141,6 +144,125 @@ func _build_doors() -> void:
 		Transition.street_x = area.get_center().x
 		Sfx.play("door", area.get_center())
 		Transition.change_scene(self, "res://scenes/house.tscn")))
+	if not Season.is_winter():
+		add_child(DoorSpot.make(Rect2(_chalk_zone - 58.0, 556.0, 64.0, 58.0), _chalk_clicked, _chalk_zone - 6.0))
+
+
+# ── Sidewalk chalk ─────────────────────────────────────────────
+# Three slabs left of her steps (`ChalkArt.zone_x`), drawn on in `ChalkStudio` and kept until she washes them; under snow in
+# winter. Her bucket against the fence opens it; a hopscotch drawn there can be played.
+
+func _build_sidewalk_props() -> void:
+	_chalk_zone = ChalkArt.zone_x(_door_x("duplex_charlotte"))
+	_chalk = ChalkArt.Sidewalk.new()
+	_chalk.zone = _chalk_zone
+	add_child(_chalk)
+	_chalk.refresh()
+	if not Season.is_winter():
+		var bucket := ChalkArt.Bucket.new()
+		bucket.position = Vector2(_chalk_zone - 26.0, 604.0)
+		bucket.scale = Vector2.ONE * 1.1
+		add_child(bucket)
+
+
+func _chalk_clicked() -> void:
+	if Halloween.night():
+		_say_here("Il fait ben trop noir pour dessiner !")
+		return
+	if ChalkArt.drawing() == null:
+		_open_chalk()
+		return
+	_control.enabled = false
+	var choices: Array = [{"text": "Dessiner encore", "note": "les craies, le doigt, l'eau…"}]
+	var kinds: Array = ["draw"]
+	if not ChalkArt.marelles().is_empty():
+		choices.append({"text": "Jouer à la marelle !", "note": "de 1 jusqu'au ciel"})
+		kinds.append("hop")
+	choices.append({"text": "Tout laver", "note": "un seau d'eau, pis c'est propre"})
+	kinds.append("wash")
+	var card := ChoiceCard.ask(self, "Mes craies", choices)
+	card.chose.connect(func(i: int) -> void:
+		_control.enabled = true
+		if i < 0:
+			return
+		var what := str(kinds[i])
+		if what == "draw":
+			_open_chalk()
+		elif what == "hop":
+			_hopscotch()
+		else:
+			Sfx.play("bloop", _charlotte.position)
+			ChalkArt.wash()
+			_chalk.refresh()
+			_say_here("Splash ! Le trottoir est tout propre."))
+
+
+func _say_here(text: String) -> void:
+	Bubble.say(self, _charlotte.position + Vector2(0, -150), text, 2.6)
+
+
+func _open_chalk() -> void:
+	_control.enabled = false
+	Sfx.play("swoosh", _charlotte.position)
+	var studio := ChalkStudio.new()
+	studio.closed.connect(func(result: Dictionary) -> void:
+		_control.enabled = true
+		if result.is_empty():
+			return
+		ChalkArt.keep(result.image, result.marelles)
+		_chalk.refresh()
+		_charlotte.express("grin", 2.4)
+		_say_here("Regardez mon beau dessin sur le trottoir !"))
+	add_child(studio)
+
+
+## She throws her pebble, hops along the hopscotch box by box to the sky, turns round and hops back.
+func _hopscotch() -> void:
+	var hop: Array = ChalkArt.marelles()[0]
+	var row := float(hop[1]) + float(hop[3]) * 0.5
+	var box := float(hop[2]) / 7.4
+	var start := ChalkArt.to_world(_chalk_zone, Vector2(float(hop[0]) - box * 0.6, row)).x
+	var steps: Array[float] = []
+	for k in 7:
+		steps.append(ChalkArt.to_world(_chalk_zone, Vector2(float(hop[0]) + box * (k + 0.5), row)).x)
+	_control.enabled = false
+	_control.stop()
+	var y := _charlotte.position.y
+	var go := create_tween()
+	go.tween_callback(func() -> void:
+		_charlotte.facing = 1 if start > _charlotte.position.x else -1
+		_charlotte.is_walking = true)
+	go.tween_property(_charlotte, "position:x", start, maxf(absf(start - _charlotte.position.x) / 180.0, 0.05))
+	go.tween_callback(func() -> void:
+		_charlotte.is_walking = false
+		_charlotte.facing = 1
+		_say_here("Je lance mon caillou… pis je saute !")
+		Sfx.play("pop", _charlotte.position))
+	go.tween_interval(1.6)
+	var path: Array[float] = steps.duplicate()
+	var back := steps.duplicate()
+	back.reverse()
+	back.remove_at(0)
+	back.append(start)
+	for k in path.size() + back.size():
+		var x: float = path[k] if k < path.size() else back[k - path.size()]
+		if k == path.size():
+			go.tween_callback(func() -> void:
+				_charlotte.facing = -1
+				_charlotte.express("laugh", 1.6)
+				_say_here("Ciel !"))
+			go.tween_interval(0.7)
+		go.tween_callback(func() -> void:
+			_charlotte.express("grin", 0.6)
+			Sfx.play(Sfx.step_for(true), _charlotte.position))
+		go.tween_property(_charlotte, "position:x", x, 0.42).set_trans(Tween.TRANS_SINE)
+		go.parallel().tween_property(_charlotte, "position:y", y - 22.0, 0.21).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		go.parallel().tween_property(_charlotte, "position:y", y, 0.21).set_delay(0.21).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	go.tween_callback(func() -> void:
+		_charlotte.position.y = y
+		_charlotte.express("happy", 2.0)
+		_say_here("J'ai réussi ! De 1 jusqu'au ciel !")
+		_control.enabled = true)
 
 
 # The morning after the storm (quest "souffleuse"): Papa shovelling, the heaps on her steps, the windrow, the snow removal.

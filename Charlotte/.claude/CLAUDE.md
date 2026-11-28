@@ -1212,6 +1212,17 @@ sitcom "Les Ratons", cooking, space, music, game show; `TvShows.draw(id, canvas,
   the folds in vertex colours), so whatever draws it needs `texture_repeat` on. **A new blanket = a line in `BLANKETS` +
   `ORDER` (+ a case in `_pattern` for a new pattern); a new thing to bring = `INSIDE` + its drawing in `FortArt._inside` and
   `FortInside._things`.**
+- **Sidewalk chalk** (Julien, 2026-11-28: "des craies sur le trottoir"): her bucket of chalk against the fence left of her steps
+  on 6e Avenue (`main.gd _build_sidewalk_props`, `ChalkArt.Bucket`; not in winter) opens `ui/chalk_studio.gd` (`ChalkStudio`): three
+  slabs of the sidewalk seen from above (`ChalkArt.CANVAS` 720 × 320, `ChalkArt.concrete()`), twelve pastel chalks in their box;
+  the chalk catches the bumps of the concrete (`ChalkArt.grain`), the stick laid flat, a rainbow streak, the finger that smudges
+  (`_smudge`, a carried patch), water that washes it off (wet patches drying), templates (a hopscotch, sun, heart, star, flower, a
+  little person) and her words in chalk letters (a SubViewport draws them, then they are laid on as chalk). The drawing stays on
+  those slabs (`ChalkArt.zone_x` from her door, `ChalkArt.Sidewalk`: the picture laid on the slabs' parallelogram, mipmapped, its
+  alpha raised by a little shader since the perspective squashes it) until "Tout laver"; kept as `craies.png` in the slot (a test
+  run keeps it for the session only), hopscotches in `flags.craies_marelles`; hidden under the snow in winter. Once there is a
+  drawing, the bucket asks: draw again, play hopscotch (`main.gd _hopscotch`: the pebble, hop by hop to the sky and back), or wash
+  it all. **A new template = its id in `ChalkStudio.TEMPLATES` + a case in `_draw_template`.**
 - **Pottery with Maman** (Julien, 2026-11-27): a click on her wheel in the corridor (`house.gd _pottery_with_mom`) or "On fait de
   la poterie ?" on Maman's card opens `ui/pottery_studio.gd` (`PotteryStudio`, art `world/pottery_art.gd` `PotteryArt`), six steps
   with Maman's words along the bottom: the shape (`PotteryArt.KINDS`: bol, tasse, vase, pot à fleurs, assiette), centring (hold
