@@ -1554,3 +1554,55 @@ func test_textes_de_la_fete() -> void:
 	var guests := cast.filter(func(w: String) -> bool: return not w in ["maman", "papa", "charlotte"])
 	check(guests.size() >= 12, "une douzaine d'invités (%d)" % guests.size())
 
+
+## Blanche ne passe pas à travers quelqu'un d'assis par terre ni à travers les figurants de la fête ; avec eux en place
+## (et la personne qui surveille à chacun de ses postes), tous les endroits à nourriture restent accessibles du coin.
+func test_on_ne_traverse_personne() -> void:
+	check(Sim.FLOOR_SEAT == PersonView.FLOOR_SEAT, "même hauteur d'assis par terre")
+	for id in range(1, Levels.COUNT + 1):
+		for act in Levels.acts(Levels.load_level(id)):
+			var g := grids(Levels.piece_of(act))
+			var m: RoomMap = g[0]
+			var n: Nav = g[1]
+			var sim := Sim.new(m, act, 1, n, g[2])
+			var fixed := sim.static_circles()
+			if fixed.is_empty() and act.get("walkers", []).is_empty():
+				continue
+			for c: Array in fixed:
+				check(m.corner.distance_to(c[0]) > c[1] + Sim.DOG_RADIUS, "niveau %d : le coin est libre" % id)
+			for station: String in act.stations:
+				var st: Dictionary = m.stations[station]
+				if st.outside:
+					continue
+				var blockers := fixed.duplicate()
+				if not st.seated:
+					blockers.append([st.pos, Sim.MOM_RADIUS])
+				elif st.seat_y < Sim.FLOOR_SEAT:
+					blockers.append(Sim.floor_body(st.pos, st.face))
+				# La visite qui jase à un de ses points de passage (une personne à la fois).
+				var stops: Array = [Vector2.INF]
+				for w: Dictionary in act.get("walkers", []):
+					for name_: String in w.points:
+						stops.append(m.point(name_))
+				for stop: Vector2 in stops:
+					var all := blockers.duplicate()
+					if stop != Vector2.INF:
+						all.append([stop, Sim.HELPER_RADIUS])
+					for spot: String in act.spots:
+						var goal: Vector2 = m.spots[spot].stand
+						if not st.seated and goal.distance_to(st.pos) < Sim.MOM_RADIUS + Sim.DOG_RADIUS:
+							continue
+						if stop != Vector2.INF and goal.distance_to(stop) < Sim.HELPER_RADIUS + Sim.DOG_RADIUS:
+							continue
+						var path := n.path(m.corner, goal, all)
+						var ok := not path.is_empty() and path[path.size() - 1].distance_to(goal) < 0.2
+						check(ok, "niveau %d (%s), poste %s, visite en %s : coin → %s" % [id, m.id, station, stop, spot])
+	# Assise dans le nid, Alyzée n'est pas traversée.
+	var sim := game(15, 2)
+	var alyzee: Vector2 = sim.map.seats.nid_est.pos
+	sim.dog_pos = alyzee + Vector2(0.0, 0.7)
+	for i in 120:
+		sim.step(DT, Vector2(0, -1), false)
+		check(sim.dog_pos.distance_to(alyzee + sim.map.seats.nid_est.face * 0.06) >= Sim.FLOOR_BODY + Sim.DOG_RADIUS - 0.02,
+			"Blanche contourne Alyzée")
+

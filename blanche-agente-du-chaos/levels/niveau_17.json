@@ -48,8 +48,8 @@
   "repeat_max": 10,
   "stars": [
     2000,
-    3400,
-    4850
+    3550,
+    5100
   ],
   "actes": [
     {
@@ -194,7 +194,6 @@
           "start": "salon_est",
           "points": [
             "salon_est",
-            "fenetre",
             "salon_ouest"
           ]
         },
@@ -204,7 +203,7 @@
           "points": [
             "entree",
             "salon_ouest",
-            "fenetre"
+            "salon_est"
           ]
         },
         {
@@ -218,11 +217,10 @@
         },
         {
           "who": "rejean",
-          "start": "fenetre",
+          "start": "coin_lampe",
           "points": [
-            "fenetre",
-            "salon_est",
-            "salon_ouest"
+            "coin_lampe",
+            "salon_est"
           ]
         }
       ],
@@ -340,7 +338,7 @@
           "start": "lampe",
           "points": [
             "lampe",
-            "buffet_coin"
+            "sdm_ouest"
           ]
         }
       ],
@@ -596,6 +594,15 @@
             "salon_est",
             "sdm_ouest"
           ]
+        },
+        {
+          "who": "josee",
+          "start": "lampe",
+          "points": [
+            "lampe",
+            "sdm_sud",
+            "milieu"
+          ]
         }
       ],
       "figurants": [
@@ -618,11 +625,6 @@
           "who": "marc",
           "at": "fig_sapin",
           "pose": "jaser"
-        },
-        {
-          "who": "josee",
-          "at": "buffet_coin",
-          "pose": "chat"
         },
         {
           "who": "rosalie",

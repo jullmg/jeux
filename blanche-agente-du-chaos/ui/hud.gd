@@ -407,6 +407,9 @@ func _draw_tail(tail: Control) -> void:
 	var pts: PackedVector2Array = tail.get_meta("pts")
 	if pts.size() != 3:
 		return
+	# La tête tout contre la bulle : le triangle serait plat (et le moteur refuse de le dessiner).
+	if absf((pts[1] - pts[0]).cross(pts[2] - pts[0])) < 8.0:
+		return
 	tail.draw_colored_polygon(pts, Color.WHITE)
 	tail.draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2]]), UiStyle.INK, tail.get_meta("line"), true)
 

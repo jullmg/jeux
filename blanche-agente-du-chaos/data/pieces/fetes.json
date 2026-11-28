@@ -235,13 +235,12 @@
     "salon_ouest": [-1.2, 1.95],
     "salon_est": [1.0, 1.95],
     "sdm_sud": [0.15, -0.7],
-    "sdm_ouest": [-1.2, -0.7],
-    "buffet_coin": [1.25, -2.75]
+    "sdm_ouest": [-1.2, -0.7]
   },
   "debout": {
     "fig_sapin": [1.35, -3.3],
     "fig_ouest": [-1.45, -1.35],
-    "fig_entree": [-1.45, 1.4],
+    "fig_entree": [-1.45, 0.15],
     "fig_fenetre_ouest": [-1.32, 3.18],
     "fig_buffet_ouest": [-0.95, -2.95]
   },

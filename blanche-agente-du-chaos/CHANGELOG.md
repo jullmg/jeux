@@ -16,6 +16,9 @@
   et leurs commentaires, le discours et « Santé ! », la chanson et les chandelles) pendant lesquelles tout le monde
   applaudit, lève son verre ou chante ; la visite échappe des bouchées en marchant ; Maman se chicane avec sa mère qui
   gâte la chienne ; une cinquantaine de nouvelles répliques et conversations en québécois.
+- **Revue des bogues visuels** : sous le lit de Charlotte, Blanche rampe à plat ventre et se couche à plat (sa tête et
+  ses oreilles traversaient le matelas) ; plus de saut de joie à travers la table ; on ne passe plus à travers Charlotte
+  et Alyzée assises dans le nid ni à travers les invités debout ; la queue des bulles ne fait plus d'erreur.
 - Nouveaux morceaux : canapés au saumon, brochettes tomate-bocconcini, crevettes et leur plateau, le gâteau de Maman
   et ses pointes. Nouveaux sons : la surprise, « Bonne fête » à la boîte à musique, le papier des cadeaux, les verres
   qui trinquent, les applaudissements.

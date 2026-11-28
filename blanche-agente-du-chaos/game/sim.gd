@@ -84,6 +84,10 @@ const TV_RAMP := 0.6
 const WALKER_DROP := [0.4, 1.4]
 ## Au plus tant de morceaux tombés de la main de quelqu'un, au plancher, à la fois.
 const FLOOR_GIFTS := 2
+## Assis plus bas que ça, on est assis par terre (le nid de sacs de couchage) : les jambes tendues devant, on prend de la
+## place au plancher et Blanche fait le tour (même valeur que PersonView.FLOOR_SEAT, testé).
+const FLOOR_SEAT := 0.25
+const FLOOR_BODY := 0.17
 ## Les grilles de déplacement de chaque pièce, partagées par toutes les parties : pièce → [RoomMap, Nav, Nav].
 static var _grids: Dictionary = {}
 
@@ -373,19 +377,41 @@ func scaled_window(seconds: float) -> float:
 
 
 ## Les personnes à contourner, comme cercles [centre, rayon]. Quelqu'un debout et immobile n'en est pas une : le
-## chiot lui passe entre les jambes (sinon Papa et Maman pourraient le coincer pendant toute une chicane). Assise, ou
-## sortie de la pièce, la personne qui surveille n'en est pas une non plus.
+## chiot lui passe entre les jambes (sinon Papa et Maman pourraient le coincer pendant toute une chicane). Assise sur
+## une chaise ou au divan, ou sortie de la pièce, la personne qui surveille n'en est pas une non plus. Mais on ne passe
+## pas à travers quelqu'un d'assis par terre, ni à travers la visite debout le long des murs à la fête (les figurants) :
+## ceux-là ne bougent pas de tout l'acte, et leurs places laissent tout accessible (testé).
 func people_circles() -> Array:
-	var out: Array = []
+	var out: Array = static_circles()
 	if not mom_out and not mom_seated():
 		out.append([mom_pos, MOM_RADIUS])
+	elif not mom_out and float(map.stations[station].seat_y) < FLOOR_SEAT:
+		out.append(floor_body(mom_pos, map.stations[station].face))
 	for h in helpers:
 		if h.state in ["enter", "cross", "leave"]:
 			out.append([h.pos, HELPER_RADIUS])
+	# La visite qui circule, quand elle marche (arrêtée pour jaser, elle pourrait boucher un passage plusieurs secondes).
 	for w in walkers:
 		if w.state == "walk":
 			out.append([w.pos, HELPER_RADIUS])
 	return out
+
+
+## Ceux qui prennent de la place au plancher sans bouger : les gens assis par terre, les figurants.
+func static_circles() -> Array:
+	var out: Array = []
+	for s in seated:
+		var seat: Dictionary = map.seats[s.seat]
+		if float(seat.seat_y) < FLOOR_SEAT:
+			out.append(floor_body(seat.pos, seat.face))
+	for f: Dictionary in level.get("figurants", []):
+		out.append([map.point(f.at), HELPER_RADIUS])
+	return out
+
+
+## Quelqu'un d'assis par terre : ses hanches et ses jambes, devant lui.
+static func floor_body(at: Vector2, face: Vector2) -> Array:
+	return [at + face * 0.06, FLOOR_BODY]
 
 
 ## Le morceau que Blanche peut attraper d'ici ({} s'il n'y en a pas).

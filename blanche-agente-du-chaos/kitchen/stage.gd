@@ -84,8 +84,15 @@ var _moment_who := ""
 ## Dans le noir : jusqu'où voit la personne qui surveille (un cercle au plancher, de la taille des règles).
 var _sight: MeshInstance3D
 var _dark := false
-## Les dessous de table de la pièce, un peu agrandis (où Blanche rampe).
-var _tables: Array[Rect2] = []
+## Les dessous de table de la pièce, un peu agrandis (où Blanche rampe), leur hauteur et leur rectangle exact :
+## [Rect2, float, Rect2].
+var _tables: Array = []
+## Sous un meuble plus bas que ça (le lit de Charlotte : 32 cm), Blanche ne peut ni s'asseoir ni se tenir debout.
+const LOW_CEILING := 0.5
+## Où est sa tête, devant le milieu de son corps.
+const HEAD_AHEAD := 0.2
+## Le saut de joie monte ses oreilles à 81 cm : sous une table, elle se contente de remuer la queue, assise.
+const HOP_ROOM := 0.95
 var _time := 0.0
 var _shake := 0.0
 var _wobble := 0.0
@@ -233,7 +240,7 @@ func _show_room(m: RoomMap) -> void:
 		_tables.clear()
 		for hd in map.hides:
 			if hd.kind == "dessous":
-				_tables.append((hd.rect as Rect2).grow(0.08))
+				_tables.append([(hd.rect as Rect2).grow(0.08), float(hd.height), hd.rect])
 		if map.data.has("tele"):
 			var tv: Dictionary = map.data.tele
 			_tv_light.position = Vector3(tv.pos[0], tv.pos[1], tv.pos[2])
@@ -851,10 +858,21 @@ func _dog_covered() -> bool:
 
 ## Sous une table (où il faut ramper).
 func _under_table(p: Vector2) -> bool:
-	for r in _tables:
-		if r.has_point(p):
-			return true
-	return false
+	return _ceiling(p) < INF
+
+
+## La hauteur du meuble au-dessus de ce point du plancher (INF à découvert). `exact` : sans la marge.
+func _ceiling(p: Vector2, exact := false) -> float:
+	var low := INF
+	for t: Array in _tables:
+		if (t[2 if exact else 0] as Rect2).has_point(p):
+			low = minf(low, t[1])
+	return low
+
+
+## Quelque chose de bas au-dessus d'elle : son corps, ou sa tête (devant elle, à côté du lit et tournée vers lui).
+func _low_above(at: Vector2, heading: Vector2) -> bool:
+	return _ceiling(at) < LOW_CEILING or _ceiling(at + heading.normalized() * HEAD_AHEAD, true) < LOW_CEILING
 
 
 ## Le milieu de la zone cachée (Vector2.INF s'il n'y en a pas).
@@ -928,8 +946,17 @@ func _show_dog(delta: float) -> void:
 	dog.chewing = false
 	dog.sad = sim.punished()
 	dog.look_up = 1.0 if sim.watching() else 0.0
+	# Sous le lit, il n'y a pas la place de s'asseoir ni de se tenir debout : à plat ventre, ou couchée à plat.
+	var under_bed := _low_above(at, heading)
+	dog.low_ceiling = under_bed
+	if under_bed and sim.dog_state != Sim.Dog.REACHING:
+		dog.pose = "crawl" if sim.dog_moving else "lie"
+		if sim.dog_state == Sim.Dog.FREE and not sim.dog_moving and not sim.mouth.is_empty():
+			dog.chewing = true
+		return
 	if sim.over:
-		dog.pose = "happy" if sim.stars() > 0 else "sit"
+		dog.pose = "happy" if sim.stars() > 0 and minf(_ceiling(at), _ceiling(at + heading.normalized() * HEAD_AHEAD, true)) > HOP_ROOM \
+			else "sit"
 		return
 	match sim.dog_state:
 		Sim.Dog.TO_CORNER:

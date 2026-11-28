@@ -21,9 +21,17 @@ const STRETCH := {"spine": 0.35, "chest": 0.35, "neck": 0.5}
 const MOUTH := Vector3(0, 0.352, 0.352) * SIZE
 ## La durée d'un bâillement.
 const YAWN_TIME := 1.5
+## Sous le lit : la reptation à plat ventre et la pose couchée (épaule, coude, patte, cuisse, genou, jarret, cou, tête ;
+## « lie » a aussi la patte arrière), et les oreilles couchées.
+const LOW_CRAWL := [-76.0, -10.0, 84.0, -62.0, 100.0, -96.0, 64.0, -40.0]
+const LIE := [-78.0, -8.0, 86.0, -64.0, 104.0, -100.0, 40.0, 70.0, -44.0]
+const LOW_EARS := -22.0
 
-## "stand", "walk", "sit", "reach", "sulk", "crouch", "happy", "surprised"
+## "stand", "walk", "sit", "reach", "sulk", "crouch", "happy", "surprised", "crawl" (sous une table), "lie" (couchée à
+## plat, sous un meuble bas comme le lit de Charlotte)
 var pose := "sit"
+## Sous un meuble bas (le lit) : elle rampe à plat ventre, les oreilles couchées.
+var low_ceiling := false
 var reach_progress := 0.0
 ## La hauteur du meuble contre lequel elle se dresse.
 var surface_y := 0.92
@@ -205,6 +213,9 @@ func _process(delta: float) -> void:
 			var crawl := pose == "crawl"
 			_phase += delta * speed / STRIDE * TAU
 			var amp := clampf(speed / 1.2, 0.45, 1.0)
+			if crawl and low_ceiling:
+				# À plat ventre, de tout petits pas.
+				amp *= 0.4
 			for s: String in ["L", "R"]:
 				var f := _phase + (0.0 if s == "L" else PI)
 				quick["shoulder" + s] = Vector3(sin(f) * 32 * amp, 0, 0)
@@ -219,7 +230,22 @@ func _process(delta: float) -> void:
 			quick["hips"] = Vector3(0, 0, sin(_phase) * 4 * amp)
 			quick["head"] = Vector3(sin(_phase * 2) * 4, 0, 0)
 			ears = 10.0 + sin(_phase * 2) * 16 * amp
-			if crawl:
+			if crawl and low_ceiling:
+				# Sous le lit : à plat ventre, les pattes de côté, la tête tendue au ras du plancher.
+				for s: String in ["L", "R"]:
+					rig.add("shoulder" + s, Vector3(LOW_CRAWL[0], 0, 0))
+					rig.add("elbow" + s, Vector3(LOW_CRAWL[1], 0, 0))
+					rig.add("paw" + s, Vector3(LOW_CRAWL[2], 0, 0))
+					rig.add("thigh" + s, Vector3(LOW_CRAWL[3], 0, 0))
+					rig.add("knee" + s, Vector3(LOW_CRAWL[4], 0, 0))
+					rig.add("hock" + s, Vector3(LOW_CRAWL[5], 0, 0))
+				rig.add("neck", Vector3(LOW_CRAWL[6], 0, 0))
+				rig.add("head", Vector3(LOW_CRAWL[7], 0, 0))
+				rig.add("tail1", Vector3(-4, 0, 0))
+				ears = LOW_EARS
+				wag = 8.0
+				wag_speed = 9.0
+			elif crawl:
 				# Sous la table : le ventre au ras du plancher, la tête basse, on avance en se faufilant.
 				for s: String in ["L", "R"]:
 					rig.add("shoulder" + s, Vector3(-40, 0, 0))
@@ -300,6 +326,22 @@ func _process(delta: float) -> void:
 			rig.add("tail1", Vector3(-10, 0, 0))
 			wag = 10.0
 			brows = 6.0
+		"lie":
+			# Couchée à plat, le menton sur les pattes de devant, les oreilles couchées (sous le lit).
+			for s: String in ["L", "R"]:
+				rig.add("shoulder" + s, Vector3(LIE[0], 0, 0))
+				rig.add("elbow" + s, Vector3(LIE[1], 0, 0))
+				rig.add("paw" + s, Vector3(LIE[2], 0, 0))
+				rig.add("thigh" + s, Vector3(LIE[3], 0, 0))
+				rig.add("knee" + s, Vector3(LIE[4], 0, 0))
+				rig.add("hock" + s, Vector3(LIE[5], 0, 0))
+				rig.add("hpaw" + s, Vector3(LIE[6], 0, 0))
+			rig.add("neck", Vector3(LIE[7], 0, 0))
+			rig.add("head", Vector3(LIE[8], sin(_time * 0.5) * 6, 0))
+			rig.add("tail1", Vector3(-14, 0, 0))
+			ears = LOW_EARS
+			wag = 6.0
+			brows = 8.0
 		"happy":
 			var hop := absf(sin(_time * 9.0))
 			position.y = hop * 0.11

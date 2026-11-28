@@ -142,6 +142,26 @@ souper avec des invités**.
 - « Bonne fête » à la boîte à musique est l'air traditionnel (domaine public) ; on chante « ♪ Bonne fête, Maman ! ♪ »
   (pas la chanson de Vigneault, qui n'est pas libre).
 
+### Revue des bogues visuels (2026-11-28, demandée par Julien : « quand Blanche est sous le lit de Charlotte, sa tête apparaît par-dessus le lit »)
+
+- **Le lit de Charlotte** : il n'y a que 32 cm dessous, mais Blanche y restait assise ou debout (tête à 41 cm,
+  oreilles à 58 cm) dès que Charlotte la voyait à moitié ou qu'elle mâchait : ses oreilles traversaient le matelas.
+  Elle rampe maintenant à plat ventre et se couche à plat (27 cm au plus), y compris au bord du lit quand seule sa tête
+  est dessous.
+- **Le saut de joie** de fin de mission (oreilles à 81 cm) traversait la table quand la partie finissait dessous : elle
+  remue la queue, assise.
+- **Les gens assis par terre** (Charlotte et Alyzée dans le nid) et **les figurants** de la fête : Blanche leur passait à
+  travers ; ce sont maintenant des obstacles (étoiles des missions 15 et 17 recalculées). Les places des figurants ont été
+  revues pour ne rien bloquer (testé). La visite qui s'arrête pour jaser reste traversable : solide, elle bouchait des
+  passages plusieurs secondes et les robots restaient coincés.
+- **Les queues de bulles** : quand une tête touchait presque sa bulle, le triangle devenait plat et le moteur affichait
+  une erreur.
+- Vérifié sans défaut : sous la table (assise, debout, en rampant, la queue), dans la cage, dressée contre chaque
+  meuble, derrière et à côté du divan, la table basse, le piano, le coussin, l'îlot, le coin de la cuisine.
+- Restent traversables, par choix de règle : Maman ou la visite arrêtées debout, Papa ou Charlotte qui viennent parler à
+  Maman (sinon Blanche pourrait rester coincée), et les gens assis sur une chaise ou au divan (on leur passe entre les
+  jambes).
+
 ### Questions pour Julien (fête de Maman)
 
 1. « Partout dans la maison » : la fête qui passe d'une pièce à l'autre te convient-elle, ou voulais-tu que Blanche

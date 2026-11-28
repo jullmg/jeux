@@ -442,6 +442,8 @@ func _run() -> void:
 		main.speed = 1
 		await wait(0.6)
 		await shot("83_pyjama_jeu")
+	if wants("revue"):
+		await _revue()
 	if wants("fete"):
 		# La fête de Maman : la carte et le jeu de chaque acte, et chacun de ses moments.
 		play(17, "equilibre", 11)
@@ -541,3 +543,86 @@ func _run() -> void:
 		await wait(0.8)
 		await shot("53_fin")
 	main.quit_game()
+
+
+## Les endroits délicats de chaque pièce, Blanche figée dans chaque pose, en vue de jeu et de près (de côté) : rien ne
+## doit traverser un meuble ni une personne. `--seulement=revue`.
+const REVUE := [
+	# [mission, nom, x, z, direction, ce qu'elle fait]
+	[15, "lit_couchee", -1.0, -0.7, Vector2(1, 0), "libre"],
+	[15, "lit_mache", -0.85, -1.1, Vector2(1, 0.3), "mache"],
+	[15, "lit_rampe", -0.9, -0.3, Vector2(-1, 0), "bouge"],
+	[15, "lit_bord", -0.36, -0.9, Vector2(-1, 0), "libre"],
+	[15, "lit_bord_sort", -0.4, 0.1, Vector2(1, 0), "libre"],
+	[15, "lit_dressee", -0.28, -0.85, Vector2(-1, 0), "dressee:lit"],
+	[15, "commode", -0.82, 0.98, Vector2(-1, 0), "dressee:commode"],
+	[15, "bureau", 0.8, 0.52, Vector2(1, 0), "dressee:bureau"],
+	[15, "plateau", 0.1, 1.17, Vector2(0, -1), "dressee:plateau_sud"],
+	[15, "nid", 0.3, -0.25, Vector2(0, 1), "libre"],
+	[15, "coin", 0.45, -1.42, Vector2(0, 1), "coin"],
+	[9, "table_assise", 0.15, -1.8, Vector2(0, 1), "libre"],
+	[9, "table_mache", 0.6, -1.5, Vector2(-1, 0), "mache"],
+	[9, "table_rampe", -0.3, -1.9, Vector2(1, 0), "bouge"],
+	[9, "table_bord", -0.62, -1.8, Vector2(1, 0), "libre"],
+	[9, "chaise", 0.6, -1.0, Vector2(0, -1), "libre"],
+	[9, "cage", -1.22, -3.28, Vector2(0.25, 1), "coin"],
+	[9, "table_dressee", -0.88, -1.8, Vector2(1, 0), "dressee:table_ouest"],
+	[9, "buffet", 0.5, -2.86, Vector2(0, -1), "dressee:buffet_est"],
+	[13, "divan_derriere", 0.1, 0.25, Vector2(1, 0), "libre"],
+	[13, "divan_cote", 1.35, 1.0, Vector2(0, 1), "libre"],
+	[13, "table_basse", 0.15, 1.88, Vector2(0, 1), "dressee:table_basse_nord"],
+	[13, "piano", -0.85, 3.12, Vector2(0, 1), "dressee:piano"],
+	[13, "coussin", 0.62, 3.3, Vector2(0, -1), "coin"],
+	[1, "ilot", 0.0, 0.85, Vector2(1, 0), "libre"],
+	[1, "comptoir", 0.0, 0.0, Vector2(0, -1), "dressee:nord_droite"],
+	[1, "coin", 1.55, 1.52, Vector2(-0.75, -0.66), "coin"],
+	[16, "sapin", 0.9, -2.75, Vector2(1, 0), "libre"],
+	[16, "divan_party", 0.15, 0.3, Vector2(0, 1), "libre"],
+]
+
+
+func _revue() -> void:
+	var stage: Stage = main.stage
+	var last := -1
+	for case: Array in REVUE:
+		if case[0] != last:
+			last = case[0]
+			play(last, "equilibre", 4)
+			main.bot = null
+			await wait(3.2)
+			# Les règles s'arrêtent : on place tout à la main.
+			main.state = "revue"
+		var sim: Sim = main.sim
+		var at := Vector2(case[2], case[3])
+		var what: String = case[5]
+		sim.mouth = {}
+		sim.reach_item = {}
+		sim.dog_pos = at
+		sim.dog_dir = (case[4] as Vector2).normalized()
+		sim.dog_state = Sim.Dog.FREE
+		sim.dog_moving = what == "bouge"
+		sim.dog_still_time = 2.0
+		if what == "mache":
+			sim.mouth = {"id": 900, "size": Sim.Size.SMALL, "points": 50, "eat_left": 9.0, "spot": "", "pos": at}
+		elif what == "coin":
+			sim.dog_state = Sim.Dog.IN_CORNER
+			sim.corner_left = 99.0
+		elif what.begins_with("dressee:"):
+			var spot: String = what.get_slice(":", 1)
+			var item := {"id": 901, "size": Sim.Size.SMALL, "spot": spot, "pos": stage.map.spots[spot].food, "points": 50}
+			sim.food = [item]
+			sim.dog_state = Sim.Dog.REACHING
+			sim.reach_item = item
+			sim.reach_progress = 0.5
+		stage.view = "jeu"
+		await wait(0.9)
+		await shot("r_%d_%s_jeu" % [case[0], case[1]])
+		# De près, du côté de la caméra de jeu (les murs de ce côté-là sont cachés).
+		var cam: Array = stage.map.data.camera.pos
+		var toward := (Vector3(cam[0], cam[1], cam[2]) - Vector3(at.x, 0.3, at.y)).normalized()
+		stage.view = "photo"
+		stage.photo = [Vector3(at.x, 0.3, at.y) + toward * 1.5, Vector3(at.x, 0.3, at.y)]
+		await wait(0.5)
+		await shot("r_%d_%s_pres" % [case[0], case[1]])
+		stage.view = "jeu"
+	main.state = "jeu"

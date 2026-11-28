@@ -169,10 +169,10 @@
     "entree": [-1.2, 0.75],
     "salon_ouest": [-1.25, 1.95],
     "salon_est": [1.0, 1.95],
-    "fenetre": [-0.05, 3.2]
+    "coin_lampe": [1.4, 0.35]
   },
   "debout": {
-    "fig_entree": [-1.45, 1.4],
+    "fig_entree": [-1.45, 0.15],
     "fig_fenetre_ouest": [-1.32, 3.18]
   }
 }

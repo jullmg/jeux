@@ -100,7 +100,15 @@ d'abord, iPad et Android ensuite.
 - Les stratégies dégénérées (marteler, camper, miettes seulement, ne jamais redescendre) ne gagnent pas.
 - La méfiance (`Sim.suspicion`, constantes `WARY_*`) doit **se voir monter** dans toutes les missions (testé).
 - La chicane (`activity == "chicane"`) : Maman ne surveille pas ; ce qui suit repasse toujours par un indice. Quelqu'un
-  d'immobile n'est pas un obstacle (`Sim.people_circles`), sinon Blanche peut rester coincée.
+  d'immobile n'est pas un obstacle (`Sim.people_circles`), sinon Blanche peut rester coincée ; la visite qui s'arrête
+  pour jaser non plus. **Sauf** qui est assis par terre (`Sim.FLOOR_SEAT`, le nid) et les figurants de la fête
+  (`Sim.static_circles`) : ils ne bougent pas de l'acte, et `test_on_ne_traverse_personne` vérifie que tout reste
+  accessible avec eux en place (à revérifier si on en ajoute).
+- **Rien ne traverse un meuble** : sous un meuble bas (le lit de Charlotte, 32 cm ; `Stage.LOW_CEILING`), Blanche rampe
+  à plat ventre ou se couche à plat (`DogView.low_ceiling`, pose `"lie"`), même au bord du lit, la tête dessous
+  (`Stage._low_above`) ; sous une table, pas de saut de joie (`HOP_ROOM`). La revue : `tools/shots.sh dossier
+  1600x900 --seulement=revue` (Blanche figée aux endroits délicats de chaque pièce, en jeu et de près ; les parties
+  roses sont sa silhouette vue à travers un meuble, pas un défaut).
 - Fête de Maman : un **moment** ne commence jamais pendant un indice, un regard ou une sortie, et ce qui le suit passe
   par un indice ; chaque acte a son indice minimal (le plus court de tous est celui de la mission, la finale).
 - Salle à manger et salon : le **retour de la cuisine** s'annonce toujours (indice « retour » d'au moins `hint_min`,
