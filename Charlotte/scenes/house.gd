@@ -113,6 +113,12 @@ var _pots_art: Node2D
 # Her Easter eggs in a bowl on the dining table.
 const EGG_BOWL_X := 1880.0
 var _eggs_art: Node2D
+# Her blanket fort (`FortArt`, `FortStudio`, `FortInside`): the basket of blankets by the sofa, the fort when it is up.
+const FORT_BASKET_X := 905.0
+var _fort_layer: Node2D
+var _fort: FortArt.Fort
+var _fort_basket: FortArt.Basket
+var _fort_spots: Array[Node] = []
 # Her decorated bedroom door over the corridor's door, and the paper "chacha" sign it replaces.
 var _door_art: Sprite2D
 var _chacha: Node2D
@@ -1578,6 +1584,10 @@ func _ask_mom() -> void:
 	if Season.current == "spring" and Quests.done("cocos"):
 		choices.append({"text": "On décore des cocos ?", "note": "teinture, cire, brillants"})
 		kinds.append("eggs")
+	var fort_word := _fort_choice()
+	if not fort_word.is_empty():
+		choices.append(fort_word)
+		kinds.append("fort")
 	choices.append({"text": "Juste un câlin !"})
 	kinds.append("hug")
 	var card := ChoiceCard.ask(self, "Qu'est-ce que tu dis à Maman ?", choices)
@@ -1593,6 +1603,8 @@ func _ask_mom() -> void:
 			_open_pottery()
 		elif what == "eggs":
 			_decorate_eggs()
+		elif what == "fort":
+			_fort_with("maman")
 		elif what == "movie":
 			_choose_movie_friends()
 		elif what == "school":
@@ -1803,7 +1815,12 @@ func _show_pots() -> void:
 # Papa, on demand: to the Parc du Pélican, with him (`ParkOuting`).
 func _ask_dad() -> void:
 	_control.enabled = false
-	var card := ChoiceCard.ask(self, "Qu'est-ce que tu dis à Papa ?", [{"text": "On va jouer au parc ?", "note": "le parc du Pélican"}, {"text": "Juste un câlin !"}])
+	var choices: Array = [{"text": "On va jouer au parc ?", "note": "le parc du Pélican"}]
+	var fort_word := _fort_choice()
+	if not fort_word.is_empty():
+		choices.append(fort_word)
+	choices.append({"text": "Juste un câlin !"})
+	var card := ChoiceCard.ask(self, "Qu'est-ce que tu dis à Papa ?", choices)
 	card.chose.connect(func(i: int) -> void:
 		_control.enabled = true
 		if i < 0:
@@ -1811,6 +1828,8 @@ func _ask_dad() -> void:
 		_dad_routine.pause(4.0, _charlotte.position.x)
 		if i == 0:
 			_park_with_dad()
+		elif not fort_word.is_empty() and i == 1:
+			_fort_with("papa")
 		else:
 			_hug_with(_dad, _dad_routine, DAD_LINES[_dad_line % DAD_LINES.size()], 360.0)
 			_dad_line += 1)
@@ -3481,6 +3500,184 @@ func _build_salon() -> void:
 	_show_eggs()
 	if XmasTree.in_salon():
 		_build_xmas_tree()
+	_build_fort_corner()
+
+
+# ── The blanket fort ────────────────────────────────────────────
+# The basket of blankets by the sofa: a click builds a fort (`FortStudio`), which then stays up in the salon (in front of the
+# sofa or under the dining table, `GameState.flags.cabane`) until she takes it down. A click on it: go in (`FortInside`), change
+# it, or take it down. Maman and Papa can be asked to come in. Put away while a big quest uses the flat (`Quests.heavy_active`).
+
+func _build_fort_corner() -> void:
+	_fort_layer = Node2D.new()
+	add_child(_fort_layer)
+	_fort_basket = FortArt.Basket.new()
+	_fort_basket.position = Vector2(FORT_BASKET_X, 662.0)
+	_fort_layer.add_child(_fort_basket)
+	_sofa_seat.condition = func() -> bool: return not _fort_up("divan")
+	_build_fort()
+
+
+func _fort_allowed() -> bool:
+	return Quests.heavy_active() == ""
+
+
+## Is the fort up (on that frame, if one is given)?
+func _fort_up(on := "") -> bool:
+	var data := FortArt.saved()
+	if data.is_empty() or not _fort_allowed():
+		return false
+	return on == "" or str(data.get("frame", "divan")) == on
+
+
+func _build_fort() -> void:
+	if _fort:
+		_fort.queue_free()
+		_fort = null
+	for spot in _fort_spots:
+		spot.queue_free()
+	_fort_spots.clear()
+	var data := FortArt.saved()
+	var up := _fort_up()
+	_fort_basket.full = not up
+	_fort_basket.queue_redraw()
+	var basket := DoorSpot.make(Rect2(FORT_BASKET_X - 52.0, 590.0, 104.0, 78.0), _fort_clicked, FORT_BASKET_X + 70.0)
+	add_child(basket)
+	_fort_spots.append(basket)
+	# Under the table, her crafts and eggs on it would be under the blanket.
+	if _crafts_art:
+		_crafts_art.visible = not _fort_up("table")
+	if _eggs_art:
+		_eggs_art.visible = not _fort_up("table")
+	if not up:
+		return
+	var f := FortArt.frame(data)
+	_fort = FortArt.Fort.new()
+	_fort.fort = data
+	_fort.position = Vector2(float(f.x), float(f.floor))
+	_fort_layer.add_child(_fort)
+	var w := float(f.foot_w)
+	var spot := DoorSpot.make(Rect2(float(f.x) - w, float(f.floor) + float(f.back_y), w * 2.0, -float(f.back_y) + 14.0), _fort_clicked, float(f.x))
+	add_child(spot)
+	_fort_spots.append(spot)
+
+
+## The line on Maman's or Papa's card: build one together, or come into it.
+func _fort_choice() -> Dictionary:
+	if not _fort_allowed():
+		return {}
+	if FortArt.saved().is_empty():
+		return {"text": "On fait une cabane ?", "note": "avec des couvertures, dans le salon"}
+	return {"text": "Viens dans ma cabane !", "note": "y a de la place pour toi"}
+
+
+func _fort_with(who: String) -> void:
+	var parent := _mom if who == "maman" else _dad
+	if FortArt.saved().is_empty():
+		parent.express("grin", 2.0)
+		_say(parent, "Une cabane ? Oh oui ! Va chercher le panier\nde couvertures, j'apporte les chaises !", 400.0, 3.0)
+		var later := create_tween()
+		later.tween_interval(2.6)
+		later.tween_callback(func() -> void: _open_fort_studio({}))
+		return
+	parent.express("happy", 2.0)
+	_say(parent, "J'arrive ! Attends-moi en dedans.", 360.0, 2.2)
+	var later := create_tween()
+	later.tween_interval(1.6)
+	later.tween_callback(func() -> void: _enter_fort(who))
+
+
+func _fort_clicked() -> void:
+	if not _fort_allowed():
+		_charlotte.express("worry", 2.0)
+		_say(_charlotte, "Pas astheure : y a trop d'affaires\nqui se passent dans la maison !", 300.0, 3.0)
+		return
+	var data := FortArt.saved()
+	if data.is_empty():
+		_open_fort_studio({})
+		return
+	_control.enabled = false
+	var card := ChoiceCard.ask(self, "Ma cabane", [
+		{"text": "Entrer dans ma cabane", "note": "s'asseoir en dedans"},
+		{"text": "La changer", "note": "les couvertures, les pinces, la pancarte…"},
+		{"text": "La défaire", "note": "les couvertures retournent dans le panier"},
+	])
+	card.chose.connect(func(i: int) -> void:
+		_control.enabled = true
+		if i == 0:
+			_enter_fort("")
+		elif i == 1:
+			_open_fort_studio(data)
+		elif i == 2:
+			_take_fort_down())
+
+
+func _open_fort_studio(data: Dictionary) -> void:
+	_control.enabled = false
+	Sfx.play("swoosh", _charlotte.position)
+	var studio := FortStudio.new()
+	studio.fort = data
+	studio.closed.connect(func(result: Dictionary) -> void:
+		_control.enabled = true
+		if result.is_empty():
+			return
+		var first := FortArt.saved().is_empty()
+		GameState.flags["cabane"] = result
+		_build_fort()
+		_charlotte.express("grin", 2.6)
+		_say(_charlotte, "Ma cabane est prête !" if first else "Ma cabane est encore plus belle !", 300.0, 2.4)
+		var near := _dad if absf(_dad.position.x - _charlotte.position.x) < absf(_mom.position.x - _charlotte.position.x) else _mom
+		if near.visible:
+			var later := create_tween()
+			later.tween_interval(2.4)
+			later.tween_callback(func() -> void:
+				near.express("happy", 2.0)
+				_say(near, "Wow ! C'est donc ben beau, ta cabane !\nOn la laisse montée, promis.", 400.0, 3.2)))
+	add_child(studio)
+
+
+## In she goes (with Maman or Papa crawling in after her when `guest` is given).
+func _enter_fort(guest: String) -> void:
+	var data := FortArt.saved()
+	if data.is_empty():
+		return
+	var f := FortArt.frame(data)
+	_control.enabled = false
+	var go := create_tween()
+	var door := float(f.x)
+	go.tween_callback(func() -> void:
+		_charlotte.facing = 1 if door > _charlotte.position.x else -1
+		_charlotte.is_walking = true)
+	go.tween_property(_charlotte, "position:x", door, maxf(absf(door - _charlotte.position.x) / 220.0, 0.05))
+	go.tween_callback(func() -> void:
+		_charlotte.is_walking = false
+		Sfx.play("swoosh", _charlotte.position)
+		Transition.through_black(self, func() -> void:
+			_charlotte.visible = false
+			var inside := FortInside.new()
+			inside.fort = data
+			inside.look = _charlotte.look
+			var parents: Array = []
+			for pair: Array in [["maman", _mom, _mom_routine], ["papa", _dad, _dad_routine]]:
+				if (pair[1] as Character).visible and (pair[2] as FamilyRoutine).process_mode != Node.PROCESS_MODE_DISABLED:
+					parents.append(pair[0])
+			inside.parents = parents
+			inside.invite = guest
+			inside.closed.connect(func() -> void:
+				_charlotte.visible = true
+				_charlotte.position.x = door
+				_control.enabled = true
+				Transition.fade_in(self, 0.5)
+				_say(_charlotte, "J'ai ben aimé ça, ma cabane !", 300.0, 2.4))
+			add_child(inside)))
+
+
+func _take_fort_down() -> void:
+	Sfx.play("swoosh", _charlotte.position)
+	Transition.through_black(self, func() -> void:
+		GameState.flags.erase("cabane")
+		_build_fort())
+	_say(_charlotte, "Je replie les couvertures\npis je les remets dans le panier !", 300.0, 2.8)
 
 
 func _build_hallway() -> void:

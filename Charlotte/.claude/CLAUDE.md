@@ -30,6 +30,8 @@ sitcom "Les Ratons", cooking, space, music, game show; `TvShows.draw(id, canvas,
 - **Every window run is muted and in the background (Julien)**: launch Godot with `--audio-driver Dummy` (no sound; `Music`
   then plays nothing, `Music._silent`) and through `open -W -g -n -a /Applications/Godot.app --stdout F --stderr F --args …`
   so the window never takes the focus (`-g`), then read F. Headless runs (`--headless`: generator, import) need neither.
+  **With `open`, pass `--path "$PWD"`, never `--path .`**: `open` doesn't run Godot in the current folder, so `.` opens the
+  project manager and the run hangs with no screenshot (2026-11-28).
 - Temporary test scenes and scripts go in `zz_*` files at the project root (ignored by git) and are deleted when done.
 - Screenshots (use them to check visual changes). Every window must open on the MacBook's built-in screen, never on Julien's
   external monitor: pass `--screen $(tools/ecran_macbook.sh)` (engine arg, before `--`). Godot numbers the MAIN display 0, and
@@ -1193,6 +1195,23 @@ sitcom "Les Ratons", cooking, space, music, game show; `TvShows.draw(id, canvas,
 - A tool in someone's hands (the snow shovel: `Snowstorm.shovel_node`): the held node carries meta `grips` (where the back and the front hand go, in its own space), `rest_rot` and `swing`; `Character` keeps both hands on those points and dips the tool with `pet` (see `_apply_pose`). A new tool = the same three metas.
 - Framed pictures of the flat (`InteriorArt.poster`, `flower_painting`, `strawberry_poster`, `photo_row`) all go through `InteriorArt._framed` (mitred frame in wood / black / gold / white, bevelled mat, the picture clipped in it, a reflection on the glass, a soft shadow on the wall); the radiators are cast-iron columns (`radiator(w, h)`). A new framed picture = its inner drawing handed to `_framed`.
 - **Activities on demand with the parents** (Julien, 2026-11-23; nothing else on: their click ends in a card, `house.gd _ask_mom` / `_ask_dad`): **Maman: cooking** (`_cook_with_mom`: a pizza, or a dessert from `_cook_dessert`: chocolate cake `gateau`, `cupcakes`, blueberry `muffins`, chocolate-chip `pepites`, ginger `biscuits`; each recipe has a `raw` word for the oven's text) runs the cookie studio as a recipe studio: `CookieStudio.recipe` picks an entry of `CookieArt.RECIPES` (ingredients, the recipe card, `order` of the seven screens: cookies 0-6, pizza 0,1,2,5,4,6 (sauce, toppings and cheese go on before baking, the knife cuts it in slices when served), muffins 0,1,4,5,6 (six muffins in their cups); the toppings, sprinkles, icings, plates and drinks of each; `says` Maman's words). The meal she makes is tasted afterwards (`CookieArt.table_scene` is the serving picture, `RECIPES[...].eat` what Maman says). **Papa: the park** (`world/park_outing.gd` `ParkOuting`, flag `park_outing`): he walks her to the Parc du Pélican and stays with her (`parc_pelican.gd _build_outing_papa`, he follows, cheers after games, says lines when clicked); the gate asks "On rentre ?" and he walks her home; the flag is cleared whenever the flat opens. **In winter Papa brings the sled and the skates**: the hill takes any number of free slides (`_luge_run` without the quest: alone, two on a sled, a race, round again; `_free_runs`), the big pool is the rink (`_skate`: laps, a pirouette, `Character.task` "skate", Papa gliding behind her), the swing is pushed by Papa, Papa catches her at the bottom of the slide, and a click on the lawn starts a snowball fight (a catch with a ball when it is not winter: `_play_with_papa`).
+- **Her blanket fort** (Julien, 2026-11-28: "une cabane de couvertures dans le salon"): the wicker basket of blankets by the sofa
+  (`house.gd FORT_BASKET_X`, `FortArt.Basket`) or "On fait une cabane ?" on Maman's or Papa's card opens `ui/fort_studio.gd`
+  (`FortStudio`, Papa's tips along the side): where it stands (`FortArt.FRAMES`: in front of the sofa, a rope between two kitchen
+  chairs and the roof back to the sofa's back; or under the dining table), nine blankets (`FortArt.BLANKETS`, each pattern a
+  repeating tile made once, `FortArt.tile`) thrown on the roof, either front panel (tied back either side of the door) or the
+  floor, clothespins on the rope or the sofa's back (a front panel without one slides off at "C'est fini !"), what she brings in
+  (`FortArt.INSIDE`) and the lights' colours, her sign in her own words. Kept in `flags.cabane` and standing in the salon
+  (`FortArt.Fort`, drawn once; its lights and sign twinkle in a child) until she takes it down; the sofa's seat is off while it
+  is in front of it, the crafts and eggs on the table hidden while it is under it, and the whole fort is put away while a heavy
+  quest is on (`Quests.heavy_active`). A click on it: go in, change it, take it down. Inside (`ui/fort_inside.gd`,
+  `FortInside`, layer 58): seen from the back looking out through the door, the blankets lit from behind; read (`BookReader`),
+  the flashlight (`shaders/flashlight.gdshader`, its round of light follows the mouse) and shadow puppets on the blankets
+  (`Sleepover.ShadowShow`), lights and lantern on and off, a snack, a hug for the plush, Maman or Papa crawling in ("Viens
+  dans ma cabane !" on their card brings them in), a nap. The cloth is a grid of quads (`FortArt._cloth`: the pattern in UVs,
+  the folds in vertex colours), so whatever draws it needs `texture_repeat` on. **A new blanket = a line in `BLANKETS` +
+  `ORDER` (+ a case in `_pattern` for a new pattern); a new thing to bring = `INSIDE` + its drawing in `FortArt._inside` and
+  `FortInside._things`.**
 - **Pottery with Maman** (Julien, 2026-11-27): a click on her wheel in the corridor (`house.gd _pottery_with_mom`) or "On fait de
   la poterie ?" on Maman's card opens `ui/pottery_studio.gd` (`PotteryStudio`, art `world/pottery_art.gd` `PotteryArt`), six steps
   with Maman's words along the bottom: the shape (`PotteryArt.KINDS`: bol, tasse, vase, pot à fleurs, assiette), centring (hold
